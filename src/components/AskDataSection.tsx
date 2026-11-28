@@ -45,10 +45,8 @@ const ACTIVE_SESSION_STORAGE_KEY = "cti_tanya_ai_active_session_v1";
 const MAX_SAVED_SESSIONS = 20;
 
 const PRESET_QUESTIONS = [
-  "Perbedaan teknologi DM-i BYD vs Hybrid Toyota/Suzuki",
-  "Strategi sales menghadapi perang harga EV China",
-  "Kelebihan baterai LFP vs NMC untuk iklim Indonesia",
-  "Berita promo atau diskon GAW 2026 terbaru",
+  "Perbedaan DM-i BYD vs Hybrid Suzuki",
+  "Strategi hadapi perang harga EV China",
   "Bandingkan MPV BYD dan Wuling",
 ];
 
@@ -450,21 +448,23 @@ export function AskDataSection({
 
         {/* Preset Question Chips (shown cleanly at start) */}
         {activeMessages.length === 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-[11.5px] font-medium text-[#6B7280]">
+          <div className="mt-4 space-y-2">
+            <span className="block text-[11.5px] font-medium text-[#6B7280]">
               Contoh tanya:
             </span>
-            {PRESET_QUESTIONS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                disabled={loading}
-                onClick={() => void submitQuestion(preset, false)}
-                className="rounded-full border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-1 text-[11.5px] font-medium text-[#374151] transition-colors hover:border-[#003F73] hover:bg-[#EBF4FB] hover:text-[#003F73] disabled:opacity-60"
-              >
-                {preset}
-              </button>
-            ))}
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+              {PRESET_QUESTIONS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void submitQuestion(preset, false)}
+                  className="w-full rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2 text-left text-[12.5px] font-medium text-[#374151] transition-colors hover:border-[#003F73] hover:bg-[#EBF4FB] hover:text-[#003F73] disabled:opacity-60 sm:w-auto sm:rounded-full sm:px-3 sm:py-1 sm:text-[11.5px]"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -659,25 +659,33 @@ export function AskDataSection({
         {/* Input Form */}
         <form
           onSubmit={handleFormSubmit}
-          className="mt-5 flex flex-col gap-2.5 sm:flex-row"
+          className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-end"
         >
-          <input
-            type="text"
+          <textarea
+            rows={2}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (!loading && question.trim()) {
+                  void submitQuestion(question, false);
+                }
+              }
+            }}
             maxLength={300}
             placeholder={
               activeMessages.length > 0
                 ? "Tanyakan pertanyaan lanjutan atau topik baru..."
-                : "Tanyakan apa saja: teknologi EV, perbandingan merek global, strategi sales, atau harga & berita terbaru..."
+                : "Tanyakan apa saja: teknologi EV, perbandingan merek, strategi sales, atau harga & berita terbaru..."
             }
             aria-label="Pertanyaan bahasa alami"
-            className="h-10 flex-1 rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-[13px] text-[#111827] placeholder-[#9CA3AF] shadow-[0_1px_2px_rgba(16,24,40,0.02)] focus:border-[#003F73] focus:outline-none"
+            className="min-h-[76px] w-full resize-none rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-[14px] leading-relaxed text-[#111827] placeholder-[#9CA3AF] shadow-[0_1px_2px_rgba(16,24,40,0.02)] focus:border-[#003F73] focus:outline-none sm:min-h-[46px] sm:flex-1 sm:rounded-lg sm:py-2.5 sm:text-[13px]"
           />
           <button
             type="submit"
             disabled={loading || !question.trim()}
-            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#003F73] px-4 text-[13px] font-medium text-white shadow-xs transition-colors hover:bg-[#002F57] disabled:opacity-60 sm:w-auto"
+            className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#003F73] px-4 text-[13.5px] font-medium text-white shadow-xs transition-colors hover:bg-[#002F57] disabled:opacity-60 sm:h-[46px] sm:w-auto sm:rounded-lg sm:text-[13px]"
           >
             {loading ? (
               <>
