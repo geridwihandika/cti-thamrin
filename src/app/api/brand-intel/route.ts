@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLatestSnapshotDate } from "@/lib/analytics";
-import { callLlmJson, getLlmConfig, hashPayload, loadCompetitorsData } from "@/lib/llm";
-import { fetchLiveCompetitorNews } from "@/lib/news";
+import { formatPriceRange, getLatestSnapshotDate } from "@/lib/analytics";
 import {
-  buildMergedDashboardData,
-  isIsoWithinDateRange,
-  toJakartaYmd,
-} from "@/lib/realtimeModels";
-import type { BrandIntelResponse } from "@/lib/types";
+  callLlmJson,
+  getLlmConfig,
+  hashPayload,
+  loadCompetitorsData,
+  SUZUKI_ENGINE_FACT_RULE,
+} from "@/lib/llm";
+import { filterBrandsByDateRange } from "@/lib/realtimeModels";
+import type { BrandIntelResponse, Powertrain } from "@/lib/types";
 
 export const maxDuration = 60;
 
 const brandCache = new Map<string, BrandIntelResponse>();
+const ALL_POWERTRAINS: Powertrain[] = ["EV", "ICE", "Hybrid", "PHEV"];
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,6 +21,7 @@ export async function POST(req: NextRequest) {
       brand?: string;
       dateFrom?: string;
       dateTo?: string;
+      newsTitles?: string[];
     };
     const brandName = body.brand?.trim();
     const dateFrom = typeof body.dateFrom === "string" ? body.dateFrom.trim() : "";
@@ -32,19 +35,10 @@ export async function POST(req: NextRequest) {
     }
 
     const rawBrands = loadCompetitorsData();
-    const newsResp = await fetchLiveCompetitorNews(false).catch(() => null);
-    const allNewsItems = newsResp?.items ?? [];
-    const { mergedBrands } = buildMergedDashboardData(
-      rawBrands,
-      allNewsItems,
-      dateFrom,
-      dateTo
-    );
-    const snapshotDate =
-      (newsResp?.fetchedAt ? toJakartaYmd(newsResp.fetchedAt) : "") ||
-      getLatestSnapshotDate(mergedBrands);
+    const scopedBrands = filterBrandsByDateRange(rawBrands, [], dateFrom, dateTo);
+    const snapshotDate = getLatestSnapshotDate(rawBrands);
 
-    const target = mergedBrands.find(
+    const target = scopedBrands.find(
       (b) => b.brand.toLowerCase() === brandName.toLowerCase()
     );
 
@@ -65,28 +59,66 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const isDateFiltered = Boolean(dateFrom || dateTo);
-    const brandNewsHeadlines = allNewsItems
-      .filter(
-        (item) =>
-          (!isDateFiltered ||
-            isIsoWithinDateRange(item.publishedAt, dateFrom, dateTo)) &&
-          item.brands.some(
-            (b) => b.toLowerCase() === target.brand.toLowerCase()
-          )
-      )
-      .slice(0, 6)
-      .map((item) => ({
-        title: item.title,
-        source: item.source,
-        category: item.category,
-        publishedAt: item.publishedAt,
-      }));
+    const pricedModels = target.models.filter((m) => m.priceMin > 0);
+    const unpricedModels = target.models.filter((m) => m.priceMin <= 0);
 
-    const cacheKey = `${target.brand}:${dateFrom}:${dateTo}:${hashPayload({
-      target,
-      brandNewsHeadlines,
-    })}`;
+    const actualPowertrainCounts: Record<string, number> = {};
+    const actualSegmentCounts: Record<string, number> = {};
+    for (const m of target.models) {
+      actualPowertrainCounts[m.powertrain] =
+        (actualPowertrainCounts[m.powertrain] ?? 0) + 1;
+      actualSegmentCounts[m.segment] =
+        (actualSegmentCounts[m.segment] ?? 0) + 1;
+    }
+
+    const actualPowertrains = Object.keys(actualPowertrainCounts) as Powertrain[];
+    const absentPowertrains = ALL_POWERTRAINS.filter(
+      (pt) => !actualPowertrains.includes(pt)
+    );
+
+    const sortedPriced = [...pricedModels].sort((a, b) => a.priceMin - b.priceMin);
+    const cheapestModel = sortedPriced[0] ?? null;
+    const highestModel =
+      [...pricedModels].sort((a, b) => b.priceMax - a.priceMax)[0] ?? null;
+
+    const aggregateContext = {
+      brand: target.brand,
+      totalModels: target.models.length,
+      pricedModelsCount: pricedModels.length,
+      unpricedModelsCount: unpricedModels.length,
+      priceRangeResmi:
+        cheapestModel && highestModel
+          ? formatPriceRange(cheapestModel.priceMin, highestModel.priceMax)
+          : "Belum diumumkan",
+      cheapestModel: cheapestModel
+        ? `${cheapestModel.name} (${formatPriceRange(cheapestModel.priceMin, cheapestModel.priceMax)})`
+        : null,
+      highestModel: highestModel
+        ? `${highestModel.name} (${formatPriceRange(highestModel.priceMin, highestModel.priceMax)})`
+        : null,
+      actualPowertrains,
+      actualPowertrainCounts,
+      powertrainsTidakAdaDiData: absentPowertrains,
+      actualSegmentCounts,
+      modelsCompact: target.models.map(
+        (m) =>
+          `${m.name} (${m.segment}, ${m.powertrain}, ${
+            m.priceMin > 0
+              ? formatPriceRange(m.priceMin, m.priceMax)
+              : "Belum diumumkan"
+          })`
+      ),
+      recentLaunches: target.launches
+        .slice(0, 3)
+        .map((l) => `${l.model} (${l.event}, ${l.status ?? "Resmi"})`),
+      recentNewsTitles: Array.isArray(body.newsTitles)
+        ? body.newsTitles.slice(0, 3)
+        : [],
+    };
+
+    const cacheKey = `${target.brand}:${dateFrom}:${dateTo}:${hashPayload(
+      aggregateContext
+    )}`;
     const cached = brandCache.get(cacheKey);
     if (cached) {
       return NextResponse.json<BrandIntelResponse>({
@@ -95,29 +127,25 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const systemPrompt = `Kamu adalah analis intelijen kompetitor otomotif untuk Thamrin Group (dealer resmi Suzuki & Yamaha di Indonesia).
-Analisis data gabungan katalog & berita realtime satu merek mobil kompetitor berikut, lalu tulis kartu intelijen ringkas dalam Bahasa Indonesia.
+    const systemPrompt = `Kamu adalah analis intelijen kompetitor otomotif untuk Thamrin Group (dealer resmi Suzuki di Indonesia).
+Analisis ringkasan agregat satu merek kompetitor berikut dan tulis kartu intelijen singkat & padat dalam Bahasa Indonesia.
 
-ATURAN KETAT:
-1. HANYA gunakan angka, harga OTR Jakarta (juta Rupiah), nama model, dan berita yang ada di data JSON yang diberikan.
-2. JANGAN mengarang model atau harga baru.
-3. Jawab HANYA dalam format JSON valid:
+${SUZUKI_ENGINE_FACT_RULE}
+
+ATURAN KETAT DATA MEREK:
+1. HANYA gunakan jumlah model, rentang harga, segmen, dan powertrain yang tertulis pada objek JSON konteks.
+2. BATASI KLAIM POWERTRAIN/VARIAN HANYA pada daftar "actualPowertrains" & "actualPowertrainCounts"! DILARANG KERAS menyebut atau mengklaim merek ini memiliki powertrain yang tercantum di "powertrainsTidakAdaDiData" (mis. jika actualPowertrains hanya ["EV"], dilarang keras menyebut varian ICE/bensin/hybrid!).
+3. Abaikan harga model berstatus "Belum diumumkan" saat menyebut rentang harga (jangan tulis Rp0).
+4. Jawab HANYA dalam format JSON valid:
 {
-  "strategiHarga": "Ringkasan posisi & strategi harga merek ini (mis. agresif entry-level, value mid-range, atau premium) dengan menyebut rentang harga dari data.",
-  "segmenSasaran": "Segmen utama yang disasar berdasarkan daftar model dan powertrain di data.",
-  "kekuatanUtama": "Keunggulan portofolio yang terlihat dari data (jumlah model, variasi powertrain, launching terbaru, atau sorotan berita realtime).",
+  "strategiHarga": "1-2 kalimat posisi harga merek ini dengan menyebut rentang harga dari priceRangeResmi.",
+  "segmenSasaran": "1-2 kalimat segmen & powertrain aktual berdasarkan actualSegmentCounts dan actualPowertrainCounts.",
+  "kekuatanUtama": "1-2 kalimat keunggulan portofolio sesuai data (jumlah tipe, variasi yang benar-benar ada di actualPowertrains, atau launching).",
   "tingkatAncaman": "Rendah" | "Sedang" | "Tinggi",
   "alasanAncaman": "1-2 kalimat alasan tingkat ancaman bagi lini Suzuki (Ertiga, XL7, Fronx, Baleno, Grand Vitara, S-Presso, New Carry) berdasarkan irisan segmen & harga."
 }`;
 
-    const dateScopeText = isDateFiltered
-      ? ` (filter tanggal ${dateFrom || "..."} s.d. ${dateTo || "..."})`
-      : "";
-    const userPrompt = `Data gabungan katalog & berita realtime per ${snapshotDate}${dateScopeText}:\n\n${JSON.stringify(
-      { ...target, recentNewsHeadlines: brandNewsHeadlines },
-      null,
-      2
-    )}\n\nHasilkan JSON kartu intelijen merek.`;
+    const userPrompt = `Agregat merek per ${snapshotDate}:\n${JSON.stringify(aggregateContext)}\n\nHasilkan JSON kartu intelijen merek.`;
 
     const parsed = await callLlmJson<NonNullable<BrandIntelResponse["intel"]>>(
       systemPrompt,

@@ -509,43 +509,21 @@ export function isIsoWithinDateRange(
 
 export function filterBrandsByDateRange(
   catalogBrands: CompetitorBrand[],
-  newsItems: LiveNewsItem[],
+  _newsItems: LiveNewsItem[],
   dateFrom: string,
   dateTo: string
 ): CompetitorBrand[] {
   if (!dateFrom && !dateTo) return catalogBrands;
 
-  const filteredNews = newsItems.filter((item) =>
-    isIsoWithinDateRange(item.publishedAt, dateFrom, dateTo)
-  );
-  const modelsFromNews = buildRealtimeModelsFromNews(filteredNews, catalogBrands);
-
-  const modelsByBrand = new Map<string, FlatModel[]>();
-  for (const m of modelsFromNews) {
-    const arr = modelsByBrand.get(m.brand) ?? [];
-    arr.push(m);
-    modelsByBrand.set(m.brand, arr);
-  }
-
-  return catalogBrands.map((b) => {
-    const brandModels = (modelsByBrand.get(b.brand) ?? []).map((m) => ({
-      name: m.name,
-      segment: m.segment,
-      powertrain: m.powertrain,
-      priceMin: m.priceMin,
-      priceMax: m.priceMax,
-      updatedAt: m.updatedAt,
-      source: m.source,
-    }));
-    const brandLaunches = b.launches.filter((l) =>
+  return catalogBrands.map((b) => ({
+    ...b,
+    models: b.models.filter((m) =>
+      isIsoWithinDateRange(m.updatedAt, dateFrom, dateTo)
+    ),
+    launches: b.launches.filter((l) =>
       isIsoWithinDateRange(l.date, dateFrom, dateTo)
-    );
-    return {
-      ...b,
-      models: brandModels,
-      launches: brandLaunches,
-    };
-  });
+    ),
+  }));
 }
 
 export interface SuzukiRivalInfo {
@@ -654,28 +632,12 @@ export function buildMergedDashboardData(
       )
     : newsItems;
 
+  // Live news is used strictly to attach article link/count metadata to catalog models,
+  // never to add/remove models or mutate catalog prices.
   const newsModels = buildRealtimeModelsFromNews(filteredNews, catalogBrands);
   const newsByKey = new Map<string, FlatModel>();
   for (const nm of newsModels) {
     newsByKey.set(`${nm.brand}|${nm.name.toLowerCase()}`, nm);
-  }
-
-  const extraByBrand = new Map<string, FlatModel[]>();
-  const catalogKeys = new Set<string>();
-
-  for (const b of catalogBrands) {
-    for (const cm of b.models) {
-      catalogKeys.add(`${b.brand}|${cm.name.toLowerCase()}`);
-    }
-  }
-
-  for (const nm of newsModels) {
-    const key = `${nm.brand}|${nm.name.toLowerCase()}`;
-    if (!catalogKeys.has(key)) {
-      const list = extraByBrand.get(nm.brand) ?? [];
-      list.push({ ...nm, isNewFromNews: true });
-      extraByBrand.set(nm.brand, list);
-    }
   }
 
   const mergedFlatDraft: FlatModel[] = [];
@@ -684,66 +646,31 @@ export function buildMergedDashboardData(
       ? b.launches.filter((l) => isIsoWithinDateRange(l.date, dateFrom, dateTo))
       : b.launches;
 
-    if (isDateFiltered) {
-      const dateModels = newsModels.filter((nm) => nm.brand === b.brand);
-      const adjustedDateModels: FlatModel[] = dateModels.map((m) => {
-        const isNew = !catalogKeys.has(`${b.brand}|${m.name.toLowerCase()}`);
-        const adjMin = applyOtrOffset(m.priceMin, otrOffsetJuta);
-        const adjMax = applyOtrOffset(m.priceMax, otrOffsetJuta);
-        return {
-          ...m,
-          priceMin: adjMin,
-          priceMax: adjMax,
-          isNewFromNews: isNew,
-        };
-      });
-      mergedFlatDraft.push(...adjustedDateModels);
-      return {
-        ...b,
-        models: adjustedDateModels.map((m) => ({
-          name: m.name,
-          segment: m.segment,
-          powertrain: m.powertrain,
-          priceMin: m.priceMin,
-          priceMax: m.priceMax,
-          updatedAt: m.updatedAt,
-          source: m.source,
-        })),
-        launches: brandLaunches,
-      };
-    }
+    const sourceModels = isDateFiltered
+      ? b.models.filter((cm) =>
+          isIsoWithinDateRange(cm.updatedAt, dateFrom, dateTo)
+        )
+      : b.models;
 
-    // Unfiltered: preserve all catalog models + merge news updates + append news-only models
     const mergedBrandModels: CompetitorBrand["models"] = [];
-    for (const cm of b.models) {
+    for (const cm of sourceModels) {
       const key = `${b.brand}|${cm.name.toLowerCase()}`;
       const nm = newsByKey.get(key);
 
-      let priceMin = cm.priceMin;
-      let priceMax = cm.priceMax;
-      let priceStatus: FlatModel["priceStatus"] = "referensi";
-
-      if (nm && nm.priceStatus === "realtime" && nm.priceMin > 0) {
-        priceMin = nm.priceMin;
-        // Preserve catalog upper trim if news headline only mentions starting price
-        priceMax =
-          nm.priceMin === nm.priceMax && cm.priceMin === nm.priceMin && cm.priceMax > nm.priceMax
-            ? cm.priceMax
-            : nm.priceMax;
-        priceStatus = "realtime";
-      }
-
-      const adjMin = applyOtrOffset(priceMin, otrOffsetJuta);
-      const adjMax = applyOtrOffset(priceMax, otrOffsetJuta);
+      const adjMin = applyOtrOffset(cm.priceMin, otrOffsetJuta);
+      const adjMax = applyOtrOffset(cm.priceMax, otrOffsetJuta);
+      const priceStatus: FlatModel["priceStatus"] =
+        adjMin > 0 ? "referensi" : "unannounced";
       const id = buildModelId(b.brand, cm.name);
+
       mergedBrandModels.push({
         name: cm.name,
         segment: cm.segment,
         powertrain: cm.powertrain,
         priceMin: adjMin,
         priceMax: adjMax,
-        updatedAt: nm?.updatedAt ?? cm.updatedAt,
-        source: nm?.source ?? cm.source,
+        updatedAt: cm.updatedAt,
+        source: cm.source,
       });
 
       mergedFlatDraft.push({
@@ -755,9 +682,9 @@ export function buildMergedDashboardData(
         powertrain: cm.powertrain,
         priceMin: adjMin,
         priceMax: adjMax,
-        updatedAt: nm?.updatedAt ?? cm.updatedAt,
+        updatedAt: cm.updatedAt,
         source: cm.source ?? "OTR Jakarta",
-        priceBand: adjMin > 0 ? getPriceBand(adjMin) : ">500",
+        priceBand: getPriceBand(adjMin),
         cheapestInSegment: 0,
         diffFromCheapest: 0,
         isCheapestInSegment: false,
@@ -770,26 +697,6 @@ export function buildMergedDashboardData(
       });
     }
 
-    const extras = extraByBrand.get(b.brand) ?? [];
-    for (const ex of extras) {
-      const adjMin = applyOtrOffset(ex.priceMin, otrOffsetJuta);
-      const adjMax = applyOtrOffset(ex.priceMax, otrOffsetJuta);
-      mergedBrandModels.push({
-        name: ex.name,
-        segment: ex.segment,
-        powertrain: ex.powertrain,
-        priceMin: adjMin,
-        priceMax: adjMax,
-        updatedAt: ex.updatedAt,
-        source: ex.source,
-      });
-      mergedFlatDraft.push({
-        ...ex,
-        priceMin: adjMin,
-        priceMax: adjMax,
-      });
-    }
-
     return {
       ...b,
       models: mergedBrandModels,
@@ -797,7 +704,7 @@ export function buildMergedDashboardData(
     };
   });
 
-  // Recompute segment cheapest benchmark across unified models
+  // Recompute segment cheapest benchmark strictly across priced models
   const minBySegment: Record<string, number> = {};
   for (const m of mergedFlatDraft) {
     if (m.priceMin <= 0) continue;
@@ -815,7 +722,7 @@ export function buildMergedDashboardData(
     const diff = hasPrice ? Number((m.priceMin - cheapest).toFixed(1)) : 0;
     return {
       ...m,
-      priceBand: hasPrice ? getPriceBand(m.priceMin) : ">500",
+      priceBand: getPriceBand(m.priceMin),
       cheapestInSegment: cheapest,
       diffFromCheapest: diff,
       isCheapestInSegment: hasPrice && diff === 0,

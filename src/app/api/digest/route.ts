@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatNumberID } from "@/lib/analytics";
 import { buildWeeklyDigestSummary } from "@/lib/digest";
-import { callLlmJson, getLlmConfig, hashPayload } from "@/lib/llm";
+import {
+  callLlmJson,
+  getLlmConfig,
+  hashPayload,
+  SUZUKI_ENGINE_FACT_RULE,
+} from "@/lib/llm";
 import type {
   FlatModel,
   LiveNewsItem,
@@ -71,6 +76,8 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = `Kamu adalah Direktur Strategi Pasar untuk Thamrin Group (dealer resmi Suzuki).
 Susun ringkasan eksekutif mingguan (Weekly Competitor Digest) yang ringkas, berbasis angka faktual dari JSON, dan siap dibaca Kepala Cabang / Tim Marketing / Tim Sales.
+
+${SUZUKI_ENGINE_FACT_RULE}
 
 ATURAN KETAT:
 1. HANYA gunakan angka, nama model, nama lini Suzuki, wilayah OTR, dan judul berita yang ada di JSON masukan.

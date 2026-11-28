@@ -15,6 +15,7 @@ import {
   flattenModels,
   formatDateID,
   getLatestSnapshotDate,
+  getPriceBand,
   getSegmentList,
   POWERTRAIN_META,
   PRICE_BANDS,
@@ -155,7 +156,7 @@ export function DashboardClient({ brands }: DashboardClientProps) {
     setClientNowIso(new Date().toISOString());
     void loadRealtimeNews(false, false);
     const id = window.setInterval(() => {
-      void loadRealtimeNews(true, true);
+      void loadRealtimeNews(false, true);
     }, 60 * 1000);
     return () => window.clearInterval(id);
   }, [loadRealtimeNews]);
@@ -267,13 +268,39 @@ export function DashboardClient({ brands }: DashboardClientProps) {
       [brands, realtimeNews, dateFrom, dateTo]
     );
 
-  // Scoped brands for top-level dropdown filter (respects both date & brand filters)
+  // Scoped brands respecting ALL global filters (brand, powertrain, priceBand, segment) consistently
   const scopedBrands = useMemo(
     () =>
-      globalBrand === "all"
-        ? activeBrandsSource
-        : activeBrandsSource.filter((b) => b.brand === globalBrand),
-    [activeBrandsSource, globalBrand]
+      activeBrandsSource
+        .filter((b) => globalBrand === "all" || b.brand === globalBrand)
+        .map((b) => ({
+          ...b,
+          models: b.models.filter((m) => {
+            if (selectedPowertrain !== "all" && m.powertrain !== selectedPowertrain) {
+              return false;
+            }
+            if (selectedPriceBand !== "all" && getPriceBand(m.priceMin) !== selectedPriceBand) {
+              return false;
+            }
+            if (selectedSegment !== "all") {
+              if (selectedSegment === "Lainnya") {
+                if (["SUV", "MPV", "Hatchback", "City Car"].includes(m.segment)) {
+                  return false;
+                }
+              } else if (m.segment !== selectedSegment) {
+                return false;
+              }
+            }
+            return true;
+          }),
+        })),
+    [
+      activeBrandsSource,
+      globalBrand,
+      selectedPowertrain,
+      selectedPriceBand,
+      selectedSegment,
+    ]
   );
 
   const allModels = useMemo(
@@ -405,13 +432,17 @@ export function DashboardClient({ brands }: DashboardClientProps) {
   };
 
   const handleGenerateInsight = async () => {
+    const forceRefresh = Boolean(insightData?.configured);
     setInsightLoading(true);
     const scopeKeySnapshot = activeScopeKey;
     try {
       const res = await fetch("/api/insight", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(activeInsightScope),
+        body: JSON.stringify({
+          ...activeInsightScope,
+          forceRefresh,
+        }),
       });
       const data = (await res.json()) as InsightResponse;
       setInsightData(data);
@@ -439,12 +470,24 @@ export function DashboardClient({ brands }: DashboardClientProps) {
     const cacheKey = getBrandIntelCacheKey(brandName);
     if (brandIntelCache[cacheKey]?.configured) return;
 
+    const brandNewsTitles = dateFilteredNewsItems
+      .filter((item) =>
+        item.brands.some((b) => b.toLowerCase() === brandName.toLowerCase())
+      )
+      .slice(0, 3)
+      .map((item) => item.title);
+
     setModalLoading(true);
     try {
       const res = await fetch("/api/brand-intel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brand: brandName, dateFrom, dateTo }),
+        body: JSON.stringify({
+          brand: brandName,
+          dateFrom,
+          dateTo,
+          newsTitles: brandNewsTitles,
+        }),
       });
       const data = (await res.json()) as BrandIntelResponse;
       setBrandIntelCache((prev) => ({ ...prev, [cacheKey]: data }));
@@ -474,21 +517,30 @@ export function DashboardClient({ brands }: DashboardClientProps) {
     forceAi = false
   ) => {
     const key = getBattlecardCacheKey(model);
-    const peers = realtimeModels
-      .filter((m) => m.segment === model.segment && m.id !== model.id)
-      .sort(
-        (a, b) =>
-          Math.abs(a.priceMin - model.priceMin) -
-          Math.abs(b.priceMin - model.priceMin)
-      )
-      .slice(0, 6);
+    const pricedSegmentPeers = realtimeModels.filter(
+      (m) => m.segment === model.segment && m.id !== model.id && m.priceMin > 0
+    );
+    const peers = (
+      model.priceMin > 0
+        ? [...pricedSegmentPeers].sort(
+            (a, b) =>
+              Math.abs(a.priceMin - model.priceMin) -
+              Math.abs(b.priceMin - model.priceMin)
+          )
+        : [...pricedSegmentPeers].sort((a, b) => a.priceMin - b.priceMin)
+    ).slice(0, 6);
+    const segmentCheapestModel =
+      realtimeModels
+        .filter((m) => m.segment === model.segment && m.priceMin > 0)
+        .sort((a, b) => a.priceMin - b.priceMin)[0] ?? null;
 
     if (!battlecardCache[key]) {
       const templateCard = buildSalesBattlecardTemplate(
         model,
         "Nasional",
         0,
-        peers
+        peers,
+        segmentCheapestModel
       );
       setBattlecardCache((prev) => ({
         ...prev,
@@ -697,9 +749,7 @@ export function DashboardClient({ brands }: DashboardClientProps) {
                 total={kpis.totalModels}
                 slices={segmentSlices}
                 activeKey={selectedSegment}
-                onSelectSlice={(key) =>
-                  setSelectedSegment(key === "Lainnya" ? "all" : key)
-                }
+                onSelectSlice={(key) => setSelectedSegment(key)}
               />
             </div>
 
@@ -835,11 +885,24 @@ export function DashboardClient({ brands }: DashboardClientProps) {
             </div>
 
             {modalLoading ? (
-              <div className="flex flex-col items-center py-8 text-center">
-                <Loader2 className="mb-2.5 h-6 w-6 animate-spin text-[#003F73]" />
-                <p className="text-[13px] text-[#4B5563]">
-                  Menganalisis portofolio {modalBrand}...
-                </p>
+              <div className="space-y-3.5 py-4" role="status" aria-live="polite">
+                <div className="flex items-center gap-2.5 rounded-lg border border-[#BFD9EF] bg-[#F4F9FD] px-3.5 py-2.5">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#003F73]" />
+                  <div>
+                    <p className="text-[12.5px] font-semibold text-[#003F73]">
+                      Menyusun analisis cepat portofolio {modalBrand}...
+                    </p>
+                    <p className="text-[11px] text-[#64748B]">
+                      Memproses ringkasan agregat tipe, powertrain, segmen, dan rentang harga
+                    </p>
+                  </div>
+                </div>
+                <div className="animate-pulse space-y-2.5">
+                  <div className="h-9 rounded-lg bg-[#F1F5F9]" />
+                  <div className="h-14 rounded-lg bg-[#F8FAFC]" />
+                  <div className="h-14 rounded-lg bg-[#F8FAFC]" />
+                  <div className="h-14 rounded-lg bg-[#F8FAFC]" />
+                </div>
               </div>
             ) : activeBrandIntel?.configured && activeBrandIntel.intel ? (
               <div className="space-y-3 text-[13px]">

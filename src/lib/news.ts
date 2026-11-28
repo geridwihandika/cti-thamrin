@@ -19,6 +19,7 @@ const MIN_LIVE_ITEMS = 5;
 const MAX_STORED_ITEMS = 800;
 const ARCHIVE_FETCH_CONCURRENCY = 14;
 
+const SEED_HISTORY_PATH = path.join(process.cwd(), "data", "news-seed.json");
 const CACHE_DIR =
   process.env.VERCEL === "1"
     ? path.join("/tmp", "cti-cache")
@@ -499,27 +500,39 @@ async function fetchMissingArchiveDates(
   return collected;
 }
 
-function loadNewsHistory(): LiveNewsItem[] {
+function isValidStoredNewsItem(item: unknown): item is LiveNewsItem {
+  return (
+    Boolean(item) &&
+    typeof item === "object" &&
+    typeof (item as LiveNewsItem).id === "string" &&
+    typeof (item as LiveNewsItem).title === "string" &&
+    typeof (item as LiveNewsItem).publishedAt === "string" &&
+    typeof (item as LiveNewsItem).imageUrl === "string" &&
+    /^https?:\/\//i.test((item as LiveNewsItem).imageUrl) &&
+    Array.isArray((item as LiveNewsItem).brands)
+  );
+}
+
+function readNewsJsonFile(filePath: string): LiveNewsItem[] {
   try {
-    if (!fs.existsSync(HISTORY_FILE_PATH)) return [];
-    const raw = fs.readFileSync(HISTORY_FILE_PATH, "utf-8");
+    if (!fs.existsSync(filePath)) return [];
+    const raw = fs.readFileSync(filePath, "utf-8");
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    lastSavedHistoryJson = raw;
-    return parsed.filter(
-      (item): item is LiveNewsItem =>
-        Boolean(item) &&
-        typeof item === "object" &&
-        typeof item.id === "string" &&
-        typeof item.title === "string" &&
-        typeof item.publishedAt === "string" &&
-        typeof item.imageUrl === "string" &&
-        /^https?:\/\//i.test(item.imageUrl) &&
-        Array.isArray(item.brands)
-    );
+    if (filePath === HISTORY_FILE_PATH) {
+      lastSavedHistoryJson = raw;
+    }
+    return parsed.filter(isValidStoredNewsItem);
   } catch {
     return [];
   }
+}
+
+function loadNewsHistory(): LiveNewsItem[] {
+  const seedItems = readNewsJsonFile(SEED_HISTORY_PATH);
+  const runtimeItems = readNewsJsonFile(HISTORY_FILE_PATH);
+  const memItems = cachedNews?.data.items ?? [];
+  return [...memItems, ...runtimeItems, ...seedItems];
 }
 
 function saveNewsHistory(items: LiveNewsItem[]): void {

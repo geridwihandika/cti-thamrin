@@ -228,6 +228,9 @@ export function AiInsightSection({
                 <span className="inline-flex items-center gap-1.5 font-medium text-[#168A5B]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Snapshot Data: {insightData.snapshotDate}
+                  {insightData.fetchedAt
+                    ? ` · Diperbarui ${formatRealtimeWib(insightData.fetchedAt)}`
+                    : ""}
                 </span>
                 {insightData.scopeLabel && (
                   <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-[#374151] ring-1 ring-[#E5E7EB]">

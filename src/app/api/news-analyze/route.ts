@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { callLlmJson, getLlmConfig, hashPayload } from "@/lib/llm";
+import {
+  callLlmJson,
+  getLlmConfig,
+  hashPayload,
+  SUZUKI_ENGINE_FACT_RULE,
+} from "@/lib/llm";
 import type {
   LiveNewsItem,
   NewsItemAnalysis,
@@ -67,6 +72,8 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = `Kamu adalah analis intelijen pasar otomotif & Sales Coach senior untuk Thamrin Group (grup dealer resmi Suzuki di Indonesia, khususnya area Sumatera Selatan & Bengkulu).
 Tugasmu menganalisis SATU artikel berita kompetitor otomotif yang diberikan dan menyusun insight singkat, tajam, dan langsung dapat ditindaklanjuti oleh tim sales, marketing, serta kepala cabang Thamrin Group.
+
+${SUZUKI_ENGINE_FACT_RULE}
 
 ATURAN KETAT:
 1. Analisis berdasarkan judul, ringkasan/snippet, merek terkait, kategori, dan konteks industri otomotif Indonesia.

@@ -406,7 +406,7 @@ export function AskDataSection({
               </span>
             </div>
             <p className="text-[12.5px] text-[#6B7280]">
-              Tanya apa saja secara global layaknya ChatGPT (teknologi EV, perbandingan merek, strategi sales, hingga pertanyaan lanjutan) — otomatis diperkaya data katalog &amp; berita realtime bila relevan.
+              Tanyakan jumlah tipe per merek, perbandingan harga &amp; segmen, teknologi EV/Hybrid/ICE, berita kompetitor terbaru, atau strategi sales untuk tim Thamrin Group.
             </p>
           </div>
 

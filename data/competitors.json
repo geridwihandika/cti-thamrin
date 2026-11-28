@@ -65,6 +65,69 @@
         "priceMax": 879,
         "updatedAt": "2026-11-26",
         "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Titan 7 DM",
+        "segment": "SUV",
+        "powertrain": "PHEV",
+        "priceMin": 639,
+        "priceMax": 739,
+        "updatedAt": "2026-11-28",
+        "source": "CNN Indonesia Otomotif"
+      },
+      {
+        "name": "Danza Z9 GT",
+        "segment": "Sedan",
+        "powertrain": "EV",
+        "priceMin": 2000,
+        "priceMax": 2000,
+        "updatedAt": "2026-10-14",
+        "source": "Liputan6 Otomotif"
+      },
+      {
+        "name": "Danza B8",
+        "segment": "SUV",
+        "powertrain": "PHEV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-11-25",
+        "source": "Liputan6 Otomotif"
+      },
+      {
+        "name": "Seal 07",
+        "segment": "Sedan",
+        "powertrain": "PHEV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-11-18",
+        "source": "Liputan6 Otomotif"
+      },
+      {
+        "name": "Atto 2",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-10-15",
+        "source": "Liputan6 Otomotif"
+      },
+      {
+        "name": "Danza D9",
+        "segment": "MPV",
+        "powertrain": "EV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-10-14",
+        "source": "Liputan6 Otomotif"
+      },
+      {
+        "name": "Atto 8",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-10-14",
+        "source": "Liputan6 Otomotif"
       }
     ],
     "launches": [
@@ -385,6 +448,33 @@
         "priceMax": 749.9,
         "updatedAt": "2026-11-26",
         "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Omoda O4",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-11-23",
+        "source": "Liputan6 Otomotif"
+      },
+      {
+        "name": "Tiggo 2",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-10-31",
+        "source": "Liputan6 Otomotif"
+      },
+      {
+        "name": "Omoda C7 HEV",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-10-26",
+        "source": "Liputan6 Otomotif"
       }
     ],
     "launches": [
@@ -547,6 +637,15 @@
         "priceMax": 329.9,
         "updatedAt": "2026-11-26",
         "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "J7 SHS-P",
+        "segment": "SUV",
+        "powertrain": "PHEV",
+        "priceMin": 589.9,
+        "priceMax": 599.9,
+        "updatedAt": "2026-11-21",
+        "source": "iNews Otomotif"
       }
     ],
     "launches": []
@@ -597,6 +696,24 @@
         "priceMax": 393,
         "updatedAt": "2026-11-26",
         "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "T5 EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 500,
+        "priceMax": 600,
+        "updatedAt": "2026-11-23",
+        "source": "iNews Otomotif"
+      },
+      {
+        "name": "BJ40 Plus",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-11-09",
+        "source": "Liputan6 Otomotif"
       }
     ],
     "launches": [
@@ -681,6 +798,15 @@
         "priceMax": 479.9,
         "updatedAt": "2026-11-26",
         "source": "Fortune IDN / GAW 2026"
+      },
+      {
+        "name": "L8 PHEV",
+        "segment": "SUV",
+        "powertrain": "PHEV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-11-27",
+        "source": "CNN Indonesia Otomotif"
       }
     ],
     "launches": [
@@ -737,7 +863,26 @@
   {
     "brand": "Geely",
     "country": "China",
-    "models": [],
+    "models": [
+      {
+        "name": "Okavango",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 409,
+        "priceMax": 439.9,
+        "updatedAt": "2026-11-23",
+        "source": "CNN Indonesia Otomotif"
+      },
+      {
+        "name": "EX2",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 0,
+        "priceMax": 0,
+        "updatedAt": "2026-11-13",
+        "source": "Liputan6 Otomotif"
+      }
+    ],
     "launches": [
       {
         "model": "Geely 7-Seater",
@@ -752,7 +897,17 @@
   {
     "brand": "DFSK",
     "country": "China",
-    "models": [],
+    "models": [
+      {
+        "name": "E5 Plus",
+        "segment": "SUV",
+        "powertrain": "PHEV",
+        "priceMin": 479,
+        "priceMax": 489,
+        "updatedAt": "2026-11-20",
+        "source": "CNN Indonesia Otomotif"
+      }
+    ],
     "launches": [
       {
         "model": "DFSK E5 Plus",

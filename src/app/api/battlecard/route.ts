@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { formatPriceRange, getLatestSnapshotDate } from "@/lib/analytics";
+import {
+  flattenModels,
+  formatNumberID,
+  formatPriceRange,
+  getLatestSnapshotDate,
+} from "@/lib/analytics";
 import { buildSalesBattlecardTemplate } from "@/lib/digest";
 import {
   callLlmJson,
   getLlmConfig,
   hashPayload,
   loadCompetitorsData,
+  SUZUKI_ENGINE_FACT_RULE,
 } from "@/lib/llm";
 import { getSuzukiRivalInfo } from "@/lib/realtimeModels";
 import type {
@@ -43,16 +49,34 @@ export async function POST(req: NextRequest) {
     otrOffsetJuta = Number.isFinite(body.otrOffsetJuta)
       ? Number(body.otrOffsetJuta)
       : 0;
-    const peers = Array.isArray(body.peers) ? body.peers.slice(0, 6) : [];
 
     const brands = loadCompetitorsData();
     const snapshotDate = getLatestSnapshotDate(brands);
+    const allCatalogModels = flattenModels(brands);
+    const pricedSegmentModels = allCatalogModels
+      .filter((m) => m.segment === targetModel!.segment && m.priceMin > 0)
+      .sort((a, b) => a.priceMin - b.priceMin);
+    const cheapestInSegmentModel = pricedSegmentModels[0] ?? null;
+
+    const rawPeers = Array.isArray(body.peers) && body.peers.length > 0
+      ? body.peers.filter((p) => p.priceMin > 0).slice(0, 6)
+      : pricedSegmentModels
+          .filter((m) => m.id !== targetModel!.id)
+          .sort((a, b) =>
+            targetModel!.priceMin > 0
+              ? Math.abs(a.priceMin - targetModel!.priceMin) -
+                Math.abs(b.priceMin - targetModel!.priceMin)
+              : a.priceMin - b.priceMin
+          )
+          .slice(0, 6);
+
     const rival = getSuzukiRivalInfo(targetModel);
     const fallbackCard = buildSalesBattlecardTemplate(
       targetModel,
       regionLabel,
       otrOffsetJuta,
-      peers
+      rawPeers,
+      cheapestInSegmentModel
     );
 
     const { configured } = getLlmConfig();
@@ -71,6 +95,7 @@ export async function POST(req: NextRequest) {
     }
 
     const cacheKey = hashPayload({
+      v: 2,
       id: targetModel.id,
       priceMin: targetModel.priceMin,
       priceMax: targetModel.priceMax,
@@ -86,15 +111,51 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const exactDiffVsCheapest =
+      cheapestInSegmentModel && targetModel.priceMin > 0
+        ? Number((targetModel.priceMin - cheapestInSegmentModel.priceMin).toFixed(1))
+        : null;
+
+    const selisihVsTermurahSegmenFinal =
+      targetModel.priceMin <= 0
+        ? "Belum diumumkan"
+        : !cheapestInSegmentModel || exactDiffVsCheapest === null || exactDiffVsCheapest <= 0
+          ? `${targetModel.brand} ${targetModel.name} adalah model termurah di segmen ${targetModel.segment} (selisih Rp0 jt)`
+          : `${targetModel.brand} ${targetModel.name} terpaut +Rp${formatNumberID(exactDiffVsCheapest)} jt di atas model termurah segmen ${targetModel.segment} yaitu ${cheapestInSegmentModel.brand} ${cheapestInSegmentModel.name} (${formatPriceRange(cheapestInSegmentModel.priceMin, cheapestInSegmentModel.priceMax)})`;
+
+    const peersWithExactDiff = rawPeers.map((p) => {
+      let selisihHargaFinalDariKode = "Belum diumumkan";
+      if (targetModel!.priceMin > 0 && p.priceMin > 0) {
+        const diff = Number((targetModel!.priceMin - p.priceMin).toFixed(1));
+        if (diff > 0) {
+          selisihHargaFinalDariKode = `${targetModel!.brand} ${targetModel!.name} +Rp${formatNumberID(diff)} jt lebih mahal vs ${p.brand} ${p.name} (${formatPriceRange(p.priceMin, p.priceMax)})`;
+        } else if (diff < 0) {
+          selisihHargaFinalDariKode = `${targetModel!.brand} ${targetModel!.name} -Rp${formatNumberID(Math.abs(diff))} jt lebih murah vs ${p.brand} ${p.name} (${formatPriceRange(p.priceMin, p.priceMax)})`;
+        } else {
+          selisihHargaFinalDariKode = `Harga mulai setara (selisih Rp0 jt) vs ${p.brand} ${p.name} (${formatPriceRange(p.priceMin, p.priceMax)})`;
+        }
+      }
+      return {
+        brand: p.brand,
+        name: p.name,
+        powertrain: p.powertrain,
+        priceLabel: formatPriceRange(p.priceMin, p.priceMax),
+        selisihHargaFinalDariKode,
+      };
+    });
+
     const systemPrompt = `Kamu adalah Sales Coach & Product Strategist senior untuk Thamrin Group (grup dealer resmi Suzuki di Indonesia).
 Tugasmu menyusun BATTLECARD SALES 1-HALAMAN yang tajam, praktis, dan langsung bisa dipakai sales Suzuki di showroom maupun disalin ke WhatsApp grup cabang.
 
-ATURAN KETAT:
+${SUZUKI_ENGINE_FACT_RULE}
+
+ATURAN KETAT PERHITUNGAN & DATA:
 1. HANYA gunakan angka harga OTR, nama model, segmen, powertrain, dan berita yang tertulis di JSON data masukan.
-2. JANGAN mengarang harga resmi Suzuki, spesifikasi baterai/HP, atau program promo yang tidak ada di data.
-3. Jawab HANYA JSON valid dengan struktur persis berikut:
+2. DILARANG KERAS menghitung pengurangan atau selisih harga sendiri! Jika menyebut selisih harga terhadap termurah segmen atau kompetitor terdekat, WAJIB menyalin persis angka dari field "selisihVsTermurahSegmenFinal" atau "nearestSegmentPeers[].selisihHargaFinalDariKode" apa adanya (jangan pernah menukar angka selisih milik model A ke model B!).
+3. JANGAN mengarang harga resmi Suzuki, spesifikasi baterai/HP, atau program promo yang tidak ada di data.
+4. Jawab HANYA JSON valid dengan struktur persis berikut:
 {
-  "posisiHarga": "1-2 kalimat perbandingan posisi harga model kompetitor di wilayah aktif vs model termurah segmennya.",
+  "posisiHarga": "1-2 kalimat perbandingan posisi harga model kompetitor menggunakan angka selisih persis dari 'selisihVsTermurahSegmenFinal' dan/atau 'selisihHargaFinalDariKode'.",
   "keunggulanSuzuki": ["Poin 1 kekuatan Suzuki + after-sales Thamrin", "Poin 2", "Poin 3"],
   "titikWaspadaKompetitor": ["Poin 1 daya tarik kompetitor yang perlu diantisipasi sales", "Poin 2"],
   "skripShowroom": [
@@ -112,27 +173,18 @@ ATURAN KETAT:
         priceLabel:
           targetModel.priceMin > 0
             ? formatPriceRange(targetModel.priceMin, targetModel.priceMax)
-            : "Belum rilis harga resmi",
-        priceMinJuta: targetModel.priceMin,
-        priceMaxJuta: targetModel.priceMax,
-        diffFromCheapestJuta: targetModel.diffFromCheapest,
-        isCheapestInSegment: targetModel.isCheapestInSegment,
+            : "Belum diumumkan",
+        selisihVsTermurahSegmenFinal,
         latestNewsTitle: targetModel.latestNewsTitle ?? null,
       },
       suzukiRival: rival,
       otrRegion: { regionLabel, offsetVsJakartaJuta: otrOffsetJuta },
-      nearestSegmentPeers: peers.map((p) => ({
-        brand: p.brand,
-        name: p.name,
-        powertrain: p.powertrain,
-        priceMinJuta: p.priceMin,
-        priceMaxJuta: p.priceMax,
-      })),
+      nearestSegmentPeers: peersWithExactDiff,
     };
 
     const aiPartial = await callLlmJson<Partial<SalesBattlecard>>(
       systemPrompt,
-      `Susun battlecard sales Thamrin Group untuk data berikut:\n${JSON.stringify(contextPayload, null, 2)}`
+      `Susun battlecard sales Thamrin Group untuk data berikut:\n${JSON.stringify(contextPayload)}`
     );
 
     const mergedCard: SalesBattlecard = {
@@ -161,7 +213,7 @@ ATURAN KETAT:
     const priceTag =
       targetModel.priceMin > 0
         ? formatPriceRange(targetModel.priceMin, targetModel.priceMax)
-        : "Belum rilis harga";
+        : "Belum diumumkan";
 
     mergedCard.pesanWhatsapp = [
       `*BATTLECARD SALES THAMRIN — ${targetModel.brand.toUpperCase()} ${targetModel.name.toUpperCase()}*`,

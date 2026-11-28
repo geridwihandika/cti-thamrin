@@ -20,12 +20,11 @@ interface ChartsSectionProps {
 }
 
 export function ChartsSection({ brands, models }: ChartsSectionProps) {
-  // 1. Price Distribution Data
+  // 1. Price Distribution Data (including unannounced bucket)
   const priceDistData = PRICE_BANDS.map((band) => ({
     name: band.shortLabel,
     fullLabel: band.label,
-    jumlah: models.filter((m) => m.priceMin > 0 && m.priceBand === band.key)
-      .length,
+    jumlah: models.filter((m) => m.priceBand === band.key).length,
     color: band.color,
   }));
 

@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { callLlmJson, getLlmConfig, hashPayload } from "@/lib/llm";
+import {
+  callLlmJson,
+  getLlmConfig,
+  hashPayload,
+  SUZUKI_ENGINE_FACT_RULE,
+} from "@/lib/llm";
 import { fetchLiveCompetitorNews } from "@/lib/news";
 import type { LiveNewsItem, NewsBriefResponse } from "@/lib/types";
 
@@ -87,6 +92,8 @@ export async function POST(req: NextRequest) {
 
     const systemPrompt = `Kamu adalah analis intelijen pasar otomotif senior untuk Thamrin Group (grup dealer resmi Suzuki & Yamaha di Indonesia).
 Tugasmu membaca daftar headline berita otomotif terkini tentang kompetitor mobil China di Indonesia dan menyusun briefing cepat dalam Bahasa Indonesia untuk tim sales, marketing, dan manajemen cabang.
+
+${SUZUKI_ENGINE_FACT_RULE}
 
 ATURAN KETAT:
 1. HANYA rujuk berita, nama merek, model, acara, dan fakta yang tertulis pada daftar headline JSON yang diberikan.

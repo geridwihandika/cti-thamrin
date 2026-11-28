@@ -12,7 +12,7 @@ export function formatRegionPriceTag(
   model: Pick<FlatModel, "priceMin" | "priceMax">,
   regionLabel: string
 ): string {
-  if (model.priceMin <= 0) return `Belum rilis harga resmi (${regionLabel})`;
+  if (model.priceMin <= 0) return `Belum diumumkan (${regionLabel})`;
   return `${formatPriceRange(model.priceMin, model.priceMax)} (${regionLabel})`;
 }
 
@@ -20,24 +20,40 @@ export function buildSalesBattlecardTemplate(
   model: FlatModel,
   regionLabel: string,
   otrOffsetJuta: number,
-  sameSegmentPeers: FlatModel[]
+  sameSegmentPeers: FlatModel[],
+  explicitCheapestInSegment?: FlatModel | null
 ): SalesBattlecard {
   const rival = getSuzukiRivalInfo(model);
   const priceText =
     model.priceMin > 0
       ? formatPriceRange(model.priceMin, model.priceMax)
-      : "Belum rilis harga";
-  const cheapestPeer = sameSegmentPeers
-    .filter((p) => p.priceMin > 0)
-    .sort((a, b) => a.priceMin - b.priceMin)[0];
+      : "Belum diumumkan";
+  const cheapestPeer =
+    explicitCheapestInSegment ??
+    sameSegmentPeers
+      .filter((p) => p.priceMin > 0)
+      .sort((a, b) => a.priceMin - b.priceMin)[0];
+  const exactDiffVsCheapest =
+    cheapestPeer && model.priceMin > 0
+      ? Number((model.priceMin - cheapestPeer.priceMin).toFixed(1))
+      : model.diffFromCheapest;
 
   const kompetitorTerdekat = sameSegmentPeers
+    .filter((p) => p.priceMin > 0)
     .slice(0, 4)
-    .map((p) =>
-      p.priceMin > 0
-        ? `${p.brand} ${p.name} (${formatPriceRange(p.priceMin, p.priceMax)})`
-        : `${p.brand} ${p.name}`
-    );
+    .map((p) => {
+      if (model.priceMin > 0) {
+        const diff = Number((model.priceMin - p.priceMin).toFixed(1));
+        const diffTag =
+          diff === 0
+            ? "setara"
+            : diff > 0
+              ? `+Rp${formatNumberID(diff)} jt`
+              : `-Rp${formatNumberID(Math.abs(diff))} jt`;
+        return `${p.brand} ${p.name} (${formatPriceRange(p.priceMin, p.priceMax)} · selisih ${diffTag})`;
+      }
+      return `${p.brand} ${p.name} (${formatPriceRange(p.priceMin, p.priceMax)})`;
+    });
 
   const offsetDesc =
     otrOffsetJuta === 0
@@ -46,11 +62,13 @@ export function buildSalesBattlecardTemplate(
 
   const posisiHarga =
     model.priceMin <= 0
-      ? `${model.brand} ${model.name} (${model.segment} · ${model.powertrain}) belum mengumumkan harga resmi Indonesia dan masuk radar ${rival.pressureLabel.toLowerCase()} untuk lini ${rival.suzukiLine}.`
-      : model.isCheapestInSegment
+      ? `${model.brand} ${model.name} (${model.segment} · ${model.powertrain}) harga resminya masih Belum diumumkan di Indonesia dan masuk radar ${rival.pressureLabel.toLowerCase()} untuk lini ${rival.suzukiLine}.`
+      : model.isCheapestInSegment || exactDiffVsCheapest <= 0
         ? `${model.brand} ${model.name} menjadi model termurah di segmen ${model.segment} pada ${priceText} (${offsetDesc}), menantang langsung ${rival.suzukiLine}.`
-        : `${model.brand} ${model.name} dibanderol ${priceText} (${offsetDesc}), terpaut +Rp${formatNumberID(model.diffFromCheapest)} jt di atas model termurah di segmen ${model.segment}${
-            cheapestPeer ? ` (${cheapestPeer.brand} ${cheapestPeer.name})` : ""
+        : `${model.brand} ${model.name} dibanderol ${priceText} (${offsetDesc}), terpaut +Rp${formatNumberID(exactDiffVsCheapest)} jt di atas model termurah di segmen ${model.segment}${
+            cheapestPeer
+              ? ` (${cheapestPeer.brand} ${cheapestPeer.name} ${formatPriceRange(cheapestPeer.priceMin, cheapestPeer.priceMax)})`
+              : ""
           }.`;
 
   const isElectrified =

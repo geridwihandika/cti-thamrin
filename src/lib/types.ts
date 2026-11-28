@@ -9,7 +9,13 @@ export type Segment =
   | "Niaga"
   | "Roadster";
 
-export type PriceBandKey = "<200" | "200-300" | "300-400" | "400-500" | ">500";
+export type PriceBandKey =
+  | "<200"
+  | "200-300"
+  | "300-400"
+  | "400-500"
+  | ">500"
+  | "unannounced";
 
 export interface CarModel {
   name: string;
@@ -79,6 +85,7 @@ export interface InsightFilterScope {
   segment?: string;
   dateFrom?: string;
   dateTo?: string;
+  forceRefresh?: boolean;
   modelIds?: string[];
   customModels?: FlatModel[];
 }
@@ -87,6 +94,7 @@ export interface InsightResponse {
   configured: boolean;
   cached?: boolean;
   snapshotDate: string;
+  fetchedAt?: string;
   dataHash?: string;
   scopeLabel?: string;
   analyzedModelCount?: number;

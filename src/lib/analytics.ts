@@ -15,6 +15,7 @@ export const PRICE_BANDS: { key: PriceBandKey; label: string; shortLabel: string
   { key: "300-400", label: "Rp300–400 jt", shortLabel: "300–400 jt", color: "#003F73" },
   { key: "400-500", label: "Rp400–500 jt", shortLabel: "400–500 jt", color: "#0D9488" },
   { key: ">500", label: "> Rp500 jt", shortLabel: ">500 jt", color: "#D97706" },
+  { key: "unannounced", label: "Belum diumumkan", shortLabel: "Belum ada", color: "#94A3B8" },
 ];
 
 export const POWERTRAIN_META: Record<
@@ -56,6 +57,7 @@ export const SEGMENT_COLORS: Record<string, string> = {
 };
 
 export function getPriceBand(priceMin: number): PriceBandKey {
+  if (priceMin <= 0) return "unannounced";
   if (priceMin < 200) return "<200";
   if (priceMin < 300) return "200-300";
   if (priceMin < 400) return "300-400";
@@ -72,6 +74,9 @@ export function formatNumberID(num: number): string {
 }
 
 export function formatPriceRange(min: number, max: number): string {
+  if (min <= 0) {
+    return "Belum diumumkan";
+  }
   if (min === max) {
     return `Rp${formatNumberID(min)} jt`;
   }
@@ -117,7 +122,7 @@ export function flattenModels(brands: CompetitorBrand[]): FlatModel[] {
         id: buildModelId(b.brand, m.name),
         brand: b.brand,
         country: b.country,
-        priceBand: hasPrice ? getPriceBand(m.priceMin) : ">500",
+        priceBand: getPriceBand(m.priceMin),
         cheapestInSegment: cheapest,
         diffFromCheapest: diff,
         isCheapestInSegment: hasPrice && diff === 0,
@@ -189,11 +194,10 @@ export function computeKpis(brands: CompetitorBrand[]) {
     "300-400": 0,
     "400-500": 0,
     ">500": 0,
+    unannounced: 0,
   };
   for (const m of models) {
-    if (m.priceMin > 0) {
-      priceBandCounts[m.priceBand] += 1;
-    }
+    priceBandCounts[m.priceBand] += 1;
   }
 
   const segmentCounts: Record<string, number> = {};
@@ -227,25 +231,29 @@ export function computeHotSegments(models: FlatModel[]): HotSegmentInfo[] {
       id: "suv-300-500",
       title: "SUV Rp300–500 Juta",
       subtitle: "Medan tempur utama beririsan langsung dengan Suzuki Grand Vitara, XL7 & Fronx",
-      filter: (m) => m.segment === "SUV" && m.priceMin >= 300 && m.priceMin <= 500,
+      filter: (m) => m.segment === "SUV" && m.priceMin >= 300 && m.priceMax <= 500,
     },
     {
       id: "ev-under-250",
       title: "EV Entry (< Rp250 Juta)",
       subtitle: "Perang harga mobil listrik termurah yang menggerus pembeli mobil pertama",
-      filter: (m) => m.powertrain === "EV" && m.priceMin > 0 && m.priceMin < 250,
+      filter: (m) => m.powertrain === "EV" && m.priceMin > 0 && m.priceMax < 250,
     },
     {
       id: "mpv-180-450",
       title: "MPV Keluarga Rp180–450 Juta",
       subtitle: "Kompetisi MPV ICE, EV & PHEV yang membayangi segmen Ertiga & XL7",
-      filter: (m) => m.segment === "MPV" && m.priceMin >= 180 && m.priceMin <= 450,
+      filter: (m) => m.segment === "MPV" && m.priceMin >= 180 && m.priceMax <= 450,
     },
     {
       id: "hatchback-ev-230-420",
       title: "Hatchback EV Rp230–420 Juta",
       subtitle: "Pilihan hatchback listrik urban yang bersaing di kelas Baleno & compact car",
-      filter: (m) => m.segment === "Hatchback" && m.powertrain === "EV",
+      filter: (m) =>
+        m.segment === "Hatchback" &&
+        m.powertrain === "EV" &&
+        m.priceMin >= 230 &&
+        m.priceMax <= 420,
     },
     {
       id: "suv-premium-500",
@@ -258,15 +266,15 @@ export function computeHotSegments(models: FlatModel[]): HotSegmentInfo[] {
   const results: HotSegmentInfo[] = buckets
     .map((bucket) => {
       const matched = models.filter(bucket.filter);
-      const uniqueBrands = Array.from(new Set(matched.map((m) => m.brand)));
-      const prices = matched.map((m) => m.priceMin);
-      const minPrice = prices.length ? Math.min(...prices) : 0;
-      const maxPrice = matched.length ? Math.max(...matched.map((m) => m.priceMax)) : 0;
-      const heatScore = matched.length * 10 + uniqueBrands.length * 15;
+      const priced = matched.filter((m) => m.priceMin > 0);
+      const uniqueBrands = Array.from(new Set(priced.map((m) => m.brand)));
+      const minPrice = priced.length ? Math.min(...priced.map((m) => m.priceMin)) : 0;
+      const maxPrice = priced.length ? Math.max(...priced.map((m) => m.priceMax)) : 0;
+      const heatScore = priced.length * 10 + uniqueBrands.length * 15;
       const heatLevel: HotSegmentInfo["heatLevel"] =
-        matched.length >= 10 || uniqueBrands.length >= 6
+        priced.length >= 10 || uniqueBrands.length >= 6
           ? "Sangat Panas"
-          : matched.length >= 5
+          : priced.length >= 5
             ? "Panas"
             : "Kompetitif";
 
@@ -274,20 +282,20 @@ export function computeHotSegments(models: FlatModel[]): HotSegmentInfo[] {
         id: bucket.id,
         title: bucket.title,
         subtitle: bucket.subtitle,
-        modelCount: matched.length,
+        modelCount: priced.length,
         brandCount: uniqueBrands.length,
         brands: uniqueBrands,
         minPrice,
         maxPrice,
         heatScore,
         heatLevel,
-        sampleModels: matched
+        sampleModels: [...priced]
           .sort((a, b) => a.priceMin - b.priceMin)
           .slice(0, 4)
           .map((m) => `${m.brand} ${m.name}`),
       };
     })
-    .filter((b) => b.modelCount > 0)
+    .filter((b) => b.modelCount > 0 && b.minPrice > 0)
     .sort((a, b) => b.heatScore - a.heatScore);
 
   return results;
@@ -400,7 +408,15 @@ export function filterCompetitorsByScope(
     if (brand && m.brand !== brand) return false;
     if (powertrain && m.powertrain !== powertrain) return false;
     if (priceBand && m.priceBand !== priceBand) return false;
-    if (segment && m.segment !== segment) return false;
+    if (segment) {
+      if (segment === "Lainnya") {
+        if (["SUV", "MPV", "Hatchback", "City Car"].includes(m.segment)) {
+          return false;
+        }
+      } else if (m.segment !== segment) {
+        return false;
+      }
+    }
     return true;
   });
 
@@ -452,46 +468,80 @@ export function buildAggregatedSummaryForAI(brands: CompetitorBrand[]) {
 
   const bySegment: Record<
     string,
-    { count: number; minPrice: number; maxPrice: number; topBrands: Record<string, number> }
+    {
+      count: number;
+      pricedCount: number;
+      unpricedCount: number;
+      minPrice: number | null;
+      maxPrice: number | null;
+      byPowertrain: Record<Powertrain, number>;
+      topBrands: Record<string, number>;
+    }
   > = {};
 
   for (const m of models) {
     if (!bySegment[m.segment]) {
       bySegment[m.segment] = {
         count: 0,
-        minPrice: m.priceMin,
-        maxPrice: m.priceMax,
+        pricedCount: 0,
+        unpricedCount: 0,
+        minPrice: null,
+        maxPrice: null,
+        byPowertrain: { EV: 0, ICE: 0, Hybrid: 0, PHEV: 0 },
         topBrands: {},
       };
     }
     const seg = bySegment[m.segment];
     seg.count += 1;
-    seg.minPrice = Math.min(seg.minPrice, m.priceMin);
-    seg.maxPrice = Math.max(seg.maxPrice, m.priceMax);
+    seg.byPowertrain[m.powertrain] += 1;
     seg.topBrands[m.brand] = (seg.topBrands[m.brand] ?? 0) + 1;
+    if (m.priceMin > 0) {
+      seg.pricedCount += 1;
+      seg.minPrice = seg.minPrice === null ? m.priceMin : Math.min(seg.minPrice, m.priceMin);
+      seg.maxPrice = seg.maxPrice === null ? m.priceMax : Math.max(seg.maxPrice, m.priceMax);
+    } else {
+      seg.unpricedCount += 1;
+    }
   }
 
   const brandSummaries = brands
     .filter((b) => b.models.length > 0)
     .map((b) => {
-      const mins = b.models.map((m) => m.priceMin);
-      const maxs = b.models.map((m) => m.priceMax);
+      const priced = b.models.filter((m) => m.priceMin > 0);
+      const mins = priced.map((m) => m.priceMin);
+      const maxs = priced.map((m) => m.priceMax);
       const pt: Record<string, number> = {};
+      const segs: Record<string, number> = {};
+      const segPt: Record<string, Record<string, number>> = {};
       for (const m of b.models) {
         pt[m.powertrain] = (pt[m.powertrain] ?? 0) + 1;
+        segs[m.segment] = (segs[m.segment] ?? 0) + 1;
+        if (!segPt[m.segment]) segPt[m.segment] = {};
+        segPt[m.segment][m.powertrain] =
+          (segPt[m.segment][m.powertrain] ?? 0) + 1;
       }
       return {
         brand: b.brand,
         modelCount: b.models.length,
-        priceRangeJuta: `${Math.min(...mins)}-${Math.max(...maxs)}`,
+        pricedCount: priced.length,
+        unpricedCount: b.models.length - priced.length,
+        priceRangeJuta:
+          priced.length > 0
+            ? `${Math.min(...mins)}-${Math.max(...maxs)}`
+            : "Belum diumumkan",
         powertrain: pt,
+        segments: segs,
+        segmentPowertrain: segPt,
       };
-    });
+    })
+    .sort((a, b) => b.modelCount - a.modelCount);
 
   return {
     snapshotDate: getLatestSnapshotDate(brands),
-    totalBrands: kpis.totalBrands,
+    totalBrands: kpis.pricedBrandCount,
     totalModels: kpis.totalModels,
+    pricedModelsCount: models.filter((m) => m.priceMin > 0).length,
+    unpricedModelsCount: models.filter((m) => m.priceMin <= 0).length,
     cheapestEv: kpis.cheapestEv
       ? {
           brand: kpis.cheapestEv.brand,
@@ -519,9 +569,10 @@ export function buildAggregatedSummaryForAI(brands: CompetitorBrand[]) {
             name: m.name,
             segment: m.segment,
             powertrain: m.powertrain,
-            priceMinJuta: m.priceMin,
-            priceMaxJuta: m.priceMax,
-            diffFromCheapestInSegmentJuta: m.diffFromCheapest,
+            priceLabel: m.priceMin > 0 ? formatPriceRange(m.priceMin, m.priceMax) : "Belum diumumkan",
+            priceMinJuta: m.priceMin > 0 ? m.priceMin : null,
+            priceMaxJuta: m.priceMax > 0 ? m.priceMax : null,
+            diffFromCheapestInSegmentJuta: m.priceMin > 0 ? m.diffFromCheapest : null,
           })),
         }
       : {}),

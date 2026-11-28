@@ -3,6 +3,40 @@ import fs from "fs";
 import path from "path";
 import type { CompetitorBrand } from "./types";
 
+export const SUZUKI_ENGINE_FACT_RULE = `ATURAN KERAS FAKTA MESIN SUZUKI INDONESIA:
+- Suzuki XL7 dan Suzuki Grand Vitara di Indonesia menggunakan mesin BENSIN MILD-HYBRID (SHVS), BUKAN diesel.
+- Suzuki Ertiga Hybrid dan Suzuki Fronx juga berbasis mesin bensin / bensin mild-hybrid, sedangkan S-Presso, Baleno, dan New Carry bermesin bensin (ICE).
+- DILARANG KERAS menyebut kata "diesel" untuk Suzuki XL7, Grand Vitara, atau lini mobil Suzuki mana pun. Wajib sebut "bensin mild-hybrid" bila perlu menyebut jenis mesin XL7 atau Grand Vitara.`;
+
+function sanitizeSuzukiEngineMentions<T>(value: T): T {
+  if (typeof value === "string") {
+    return value
+      .replace(
+        /\b((?:suzuki\s+)?(?:xl7|grand\s*vitara)(?:\s+\w+){0,3})\s+diesel\b/gi,
+        "$1 bensin mild-hybrid"
+      )
+      .replace(
+        /\bdiesel\s+((?:suzuki\s+)?(?:xl7|grand\s*vitara))\b/gi,
+        "bensin mild-hybrid $1"
+      )
+      .replace(
+        /\b(lini|mobil|suv|mesin)\s+diesel\s+suzuki\b/gi,
+        "$1 bensin mild-hybrid Suzuki"
+      ) as unknown as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeSuzukiEngineMentions(item)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = sanitizeSuzukiEngineMentions(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export function loadCompetitorsData(): CompetitorBrand[] {
   const filePath = path.join(process.cwd(), "data", "competitors.json");
   const raw = fs.readFileSync(filePath, "utf-8");
@@ -31,7 +65,8 @@ export function getLlmConfig() {
 export async function callLlmJson<T>(
   systemPrompt: string,
   userPrompt: string,
-  historyMessages: { role: "user" | "assistant"; content: string }[] = []
+  historyMessages: { role: "user" | "assistant"; content: string }[] = [],
+  options?: { temperature?: number }
 ): Promise<T> {
   const { apiKey, baseUrl, model } = getLlmConfig();
   const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -43,7 +78,7 @@ export async function callLlmJson<T>(
     },
     body: JSON.stringify({
       model,
-      temperature: 0.2,
+      temperature: options?.temperature ?? 0.2,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: systemPrompt },
@@ -72,5 +107,6 @@ export async function callLlmJson<T>(
     .replace(/^```\s*/i, "")
     .replace(/\s*```$/, "");
 
-  return JSON.parse(cleaned) as T;
+  const parsed = JSON.parse(cleaned) as T;
+  return sanitizeSuzukiEngineMentions(parsed);
 }

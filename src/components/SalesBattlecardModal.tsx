@@ -119,7 +119,7 @@ export function SalesBattlecardModal({
                   <strong className="font-semibold text-[#111827]">
                     {model.priceMin > 0
                       ? formatPriceRange(model.priceMin, model.priceMax)
-                      : "Belum rilis harga"}
+                      : "Belum diumumkan"}
                   </strong>
                 </span>
               </div>

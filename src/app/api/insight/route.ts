@@ -4,12 +4,17 @@ import {
   filterCompetitorsByScope,
   getLatestSnapshotDate,
 } from "@/lib/analytics";
-import { callLlmJson, getLlmConfig, hashPayload, loadCompetitorsData } from "@/lib/llm";
+import {
+  callLlmJson,
+  getLlmConfig,
+  hashPayload,
+  loadCompetitorsData,
+  SUZUKI_ENGINE_FACT_RULE,
+} from "@/lib/llm";
 import { fetchLiveCompetitorNews } from "@/lib/news";
 import {
-  buildMergedDashboardData,
+  filterBrandsByDateRange,
   isIsoWithinDateRange,
-  toJakartaYmd,
 } from "@/lib/realtimeModels";
 import type { InsightFilterScope, InsightResponse } from "@/lib/types";
 
@@ -22,24 +27,17 @@ export async function POST(req: NextRequest) {
     const scope = (await req.json().catch(() => ({}))) as InsightFilterScope;
     const dateFrom = typeof scope?.dateFrom === "string" ? scope.dateFrom.trim() : "";
     const dateTo = typeof scope?.dateTo === "string" ? scope.dateTo.trim() : "";
+    const forceRefresh = Boolean(scope?.forceRefresh);
     const isDateFiltered = Boolean(dateFrom || dateTo);
 
+    // Single source of truth for models & prices: data/competitors.json
     const rawBrands = loadCompetitorsData();
-    const newsResp = await fetchLiveCompetitorNews(false).catch(() => null);
-    const liveNewsItems = newsResp?.items ?? [];
-    const { mergedBrands } = buildMergedDashboardData(
-      rawBrands,
-      liveNewsItems,
-      dateFrom,
-      dateTo
-    );
-    const snapshotDate =
-      (newsResp?.fetchedAt ? toJakartaYmd(newsResp.fetchedAt) : "") ||
-      getLatestSnapshotDate(mergedBrands);
-
+    const dateScopedCatalog = filterBrandsByDateRange(rawBrands, [], dateFrom, dateTo);
     const activeSourceBrands = isDateFiltered
-      ? mergedBrands.filter((b) => b.models.length > 0)
-      : mergedBrands;
+      ? dateScopedCatalog.filter((b) => b.models.length > 0)
+      : dateScopedCatalog;
+
+    const snapshotDate = getLatestSnapshotDate(rawBrands);
 
     const { filteredBrands, matchedModels, scopeLabel } = filterCompetitorsByScope(
       activeSourceBrands,
@@ -62,25 +60,28 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const summary = buildAggregatedSummaryForAI(nonEmptyBrands);
+    const newsResp = await fetchLiveCompetitorNews(false).catch(() => null);
+    const liveNewsItems = newsResp?.items ?? [];
     const scopedNewsItems = isDateFiltered
       ? liveNewsItems.filter((n) =>
           isIsoWithinDateRange(n.publishedAt, dateFrom, dateTo)
         )
       : liveNewsItems;
-    const recentNewsHeadlines = scopedNewsItems.slice(0, 8).map((n) => ({
+    const recentNewsHeadlines = scopedNewsItems.slice(0, 6).map((n) => ({
       title: n.title,
       source: n.source,
       category: n.category,
       brands: n.brands,
       publishedAt: n.publishedAt,
     }));
+
+    const summary = buildAggregatedSummaryForAI(nonEmptyBrands);
     const dataHash = hashPayload({
+      v: 2,
       scopeLabel: effectiveScopeLabel,
       dateFrom,
       dateTo,
       summary,
-      recentNewsHeadlines,
     });
 
     const { configured } = getLlmConfig();
@@ -96,52 +97,63 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const cached = insightCache.get(dataHash);
-    if (cached) {
-      return NextResponse.json<InsightResponse>({
-        ...cached,
-        cached: true,
-      });
+    if (!forceRefresh) {
+      const cached = insightCache.get(dataHash);
+      if (cached) {
+        return NextResponse.json<InsightResponse>({
+          ...cached,
+          cached: true,
+        });
+      }
     }
 
-    const systemPrompt = `Kamu adalah analis intelijen pasar otomotif senior untuk Thamrin Group (grup dealer resmi Suzuki & Yamaha di Indonesia).
-Tugasmu menganalisis data agregat merek mobil China di Indonesia (harga OTR Jakarta, satuan juta Rupiah) sesuai cakupan filter yang diminta dan menulis ringkasan eksekutif dalam Bahasa Indonesia yang tajam, terstruktur, dan langsung bisa ditindaklanjuti oleh tim sales & marketing Thamrin Group.
+    const generatedAtIso = new Date().toISOString();
 
-ATURAN KETAT:
-1. HANYA gunakan angka, nama merek, nama model, dan rentang harga yang ada pada data JSON yang diberikan.
-2. JANGAN mengarang harga, spesifikasi, angka penjualan, atau menyebut model di luar cakupan data yang diberikan.
-3. Jawab HANYA dalam format JSON valid dengan struktur persis berikut:
+    const systemPrompt = `Kamu adalah analis intelijen pasar otomotif senior untuk Thamrin Group (grup dealer resmi Suzuki di Indonesia).
+Tugasmu menganalisis data agregat kompetitor dari data katalog resmi dashboard CTI (harga OTR Jakarta dalam juta Rupiah) sesuai cakupan filter yang diminta dan menulis ringkasan eksekutif dalam Bahasa Indonesia yang akurat dan langsung bisa ditindaklanjuti.
+
+${SUZUKI_ENGINE_FACT_RULE}
+
+ATURAN KETAT AKURASI DATA (WAJIB DIPATUHI):
+1. HANYA gunakan angka, jumlah tipe, jumlah merek, jumlah segmen per merek, jumlah powertrain, dan rentang harga yang tertulis persis pada JSON masukan. DILARANG mengarang atau menebak angka sendiri!
+2. Jumlah segmen per merek (mis. jumlah SUV milik Chery/BYD/Wuling) WAJIB dibaca persis dari "brandSummaries[].segments" dan "bySegment.SUV.topBrands".
+3. Untuk "segmenPalingPanas", WAJIB mengacu pada objek "hotSegments" di JSON masukan:
+   - Kategori "Hatchback EV Rp230–420 Juta" murni hanya berisi mobil listrik (EV) — DILARANG memasukkan atau menghitung varian ICE di dalamnya!
+   - Kategori "EV Entry (< Rp250 Juta)" rentang harganya wajib konsisten di bawah Rp250 juta sesuai "minPriceJuta"–"maxPriceJuta" di "hotSegments" (mis. Rp155–245 juta; JANGAN menulis rentang melewati Rp250 juta seperti Rp155–307 juta!).
+   - DILARANG menulis rentang harga mulai dari Rp0 (tipe tanpa harga sudah dipisahkan ke "unpricedModelsCount" / "Belum diumumkan").
+4. Jawab HANYA dalam format JSON valid dengan struktur persis berikut:
 {
-  "ringkasanPasar": "2-3 kalimat ringkasan pergerakan pasar mobil China pada cakupan ini berdasarkan angka di data.",
+  "ringkasanPasar": "2-3 kalimat ringkasan pergerakan pasar pada cakupan ini berdasarkan angka persis di data.",
   "segmenPalingPanas": [
-    { "segmen": "Nama segmen & rentang harga", "alasan": "Alasan padat dengan menyebut jumlah model/merek dari data" }
+    { "segmen": "Nama segmen & rentang harga persis dari hotSegments", "alasan": "Alasan padat dengan menyebut jumlah model, jumlah merek, rentang harga, dan contoh model dari hotSegments" }
   ],
   "tigaAncamanUtama": [
-    { "judul": "Judul singkat ancaman", "detail": "Penjelasan konkret dengan angka dari data dan kaitannya dengan lini Suzuki", "dampak": "Tinggi" | "Sedang" | "Rendah" }
+    { "judul": "Judul singkat ancaman", "detail": "Penjelasan konkret dengan angka akurat dari brandSummaries/bySegment dan kaitannya dengan lini Suzuki", "dampak": "Tinggi" | "Sedang" | "Rendah" }
   ],
   "rekomendasiAksi": [
     { "target": "Tim Sales" | "Tim Marketing" | "Manajemen Cabang", "aksi": "Langkah taktis yang spesifik dan terukur", "prioritas": "Segera" | "Jangka Pendek" | "Menengah" }
   ]
 }`;
 
-    const userPrompt = `Cakupan analisis: ${effectiveScopeLabel} (${matchedModels.length} tipe dari ${activeBrandCount} merek).
-Fokuskan ringkasan, segmen terpanas, ancaman utama, dan rekomendasi aksi secara ketat hanya pada data dalam cakupan ini (jangan mengarang atau memasukkan tipe di luar cakupan ini).
+    const userPrompt = `Waktu generate: ${generatedAtIso}
+Cakupan analisis: ${effectiveScopeLabel} (${matchedModels.length} tipe dari ${activeBrandCount} merek).
+Data agregat terverifikasi per ${snapshotDate} (satuan juta Rupiah):
+${JSON.stringify({ ...summary, recentNewsHeadlines })}
 
-Berikut data gabungan katalog & berita realtime per ${snapshotDate} (juta Rupiah):\n\n${JSON.stringify(
-      { ...summary, recentNewsHeadlines },
-      null,
-      2
-    )}\n\nHasilkan analisis JSON terstruktur sesuai instruksi.`;
+Hasilkan analisis JSON terstruktur yang 100% konsisten dengan angka di atas.`;
 
     const parsed = await callLlmJson<NonNullable<InsightResponse["insight"]>>(
       systemPrompt,
-      userPrompt
+      userPrompt,
+      [],
+      { temperature: forceRefresh ? 0.45 : 0.2 }
     );
 
     const response: InsightResponse = {
       configured: true,
       cached: false,
       snapshotDate,
+      fetchedAt: generatedAtIso,
       dataHash,
       scopeLabel: effectiveScopeLabel,
       analyzedModelCount: matchedModels.length,

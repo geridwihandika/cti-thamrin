@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLatestSnapshotDate } from "@/lib/analytics";
-import { callLlmJson, getLlmConfig, hashPayload, loadCompetitorsData } from "@/lib/llm";
+import {
+  computeKpis,
+  flattenModels,
+  formatPriceRange,
+  getLatestSnapshotDate,
+} from "@/lib/analytics";
+import {
+  callLlmJson,
+  getLlmConfig,
+  hashPayload,
+  loadCompetitorsData,
+  SUZUKI_ENGINE_FACT_RULE,
+} from "@/lib/llm";
 import { fetchLiveCompetitorNews } from "@/lib/news";
 import { executeNlqFilter } from "@/lib/nlq";
-import {
-  buildRealtimeModelsFromNews,
-  toJakartaYmd,
-} from "@/lib/realtimeModels";
+import { buildRealtimeModelsFromNews } from "@/lib/realtimeModels";
 import type { AskResponse, CompetitorBrand, LiveNewsItem } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -17,48 +25,74 @@ function buildNlqDataset(
   catalogBrands: CompetitorBrand[],
   newsItems: LiveNewsItem[]
 ) {
-  const realtimeModels = buildRealtimeModelsFromNews(newsItems, catalogBrands);
+  // News is used strictly to attach article URLs to catalog models;
+  // catalogBrands (data/competitors.json) remains the sole source of truth for models & prices.
+  const newsMatches = buildRealtimeModelsFromNews(newsItems, catalogBrands);
   const realtimeUrlByModelId = new Map<
     string,
     { url?: string; priceStatus?: "realtime" | "referensi" | "unannounced" }
   >();
-  for (const rm of realtimeModels) {
+  for (const rm of newsMatches) {
     realtimeUrlByModelId.set(rm.id, {
       url: rm.latestNewsUrl,
-      priceStatus: rm.priceStatus,
+      priceStatus: "referensi",
     });
   }
 
-  // Merge real-time news models first, then remaining catalog models (no date cutoff)
-  const realtimeByBrand = new Map<string, typeof realtimeModels>();
-  for (const rm of realtimeModels) {
-    const arr = realtimeByBrand.get(rm.brand) ?? [];
-    arr.push(rm);
-    realtimeByBrand.set(rm.brand, arr);
-  }
+  return { mergedBrands: catalogBrands, allNews: newsItems, realtimeUrlByModelId };
+}
 
-  const mergedBrands: CompetitorBrand[] = catalogBrands.map((b) => {
-    const rtList = realtimeByBrand.get(b.brand) ?? [];
-    const seenNames = new Set(rtList.map((m) => m.name.toLowerCase()));
-    const mergedModels = [
-      ...rtList.map((m) => ({
-        name: m.name,
-        segment: m.segment,
-        powertrain: m.powertrain,
-        priceMin: m.priceMin,
-        priceMax: m.priceMax,
-        updatedAt: m.updatedAt,
-        source: m.source,
-      })),
-      ...b.models.filter((cm) => !seenNames.has(cm.name.toLowerCase())),
-    ];
-    return {
-      ...b,
-      models: mergedModels,
-    };
-  });
+function buildLiveDashboardAggregateContext(catalogBrands: CompetitorBrand[]) {
+  const allModels = flattenModels(catalogBrands);
+  const kpis = computeKpis(catalogBrands);
+  const pricedCount = allModels.filter((m) => m.priceMin > 0).length;
+  const unpricedCount = allModels.length - pricedCount;
 
-  return { mergedBrands, allNews: newsItems, realtimeUrlByModelId };
+  const brandAggregateTable = catalogBrands
+    .filter((b) => b.models.length > 0)
+    .map((b) => {
+      const priced = b.models.filter((m) => m.priceMin > 0);
+      const byPowertrain: Record<string, number> = {};
+      const bySegment: Record<string, number> = {};
+      for (const m of b.models) {
+        byPowertrain[m.powertrain] = (byPowertrain[m.powertrain] ?? 0) + 1;
+        bySegment[m.segment] = (bySegment[m.segment] ?? 0) + 1;
+      }
+      const minPrice = priced.length
+        ? Math.min(...priced.map((m) => m.priceMin))
+        : 0;
+      const maxPrice = priced.length
+        ? Math.max(...priced.map((m) => m.priceMax))
+        : 0;
+      return {
+        brand: b.brand,
+        totalModels: b.models.length,
+        pricedModels: priced.length,
+        unpricedModels: b.models.length - priced.length,
+        priceRangeResmi:
+          priced.length > 0
+            ? formatPriceRange(minPrice, maxPrice)
+            : "Belum diumumkan",
+        byPowertrain,
+        bySegment,
+      };
+    })
+    .sort((a, b) => b.totalModels - a.totalModels)
+    .map((row, idx) => ({
+      rank: idx + 1,
+      ...row,
+    }));
+
+  return {
+    totalModels: kpis.totalModels,
+    pricedModelsCount: pricedCount,
+    unpricedModelsCount: unpricedCount,
+    totalBrandsWithModels: kpis.pricedBrandCount,
+    countsByPowertrain: kpis.powertrainCounts,
+    countsBySegment: kpis.segmentCounts,
+    countsByPriceBand: kpis.priceBandCounts,
+    brandAggregateTable,
+  };
 }
 
 export async function POST(req: NextRequest) {
@@ -102,10 +136,8 @@ export async function POST(req: NextRequest) {
     }
 
     const catalogBrands = loadCompetitorsData();
+    const snapshotDate = getLatestSnapshotDate(catalogBrands);
     const newsResp = await fetchLiveCompetitorNews(forceRefresh).catch(() => null);
-    const snapshotDate =
-      (newsResp?.fetchedAt ? toJakartaYmd(newsResp.fetchedAt) : "") ||
-      getLatestSnapshotDate(catalogBrands);
 
     const { mergedBrands, allNews, realtimeUrlByModelId } = buildNlqDataset(
       catalogBrands,
@@ -137,13 +169,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const dashboardStats = buildLiveDashboardAggregateContext(catalogBrands);
+
     const cacheKey = hashPayload({
+      v: 3,
       q: question.toLowerCase(),
       snapshotDate,
-      fetchedAt: newsResp?.fetchedAt ?? "",
+      totalModels: dashboardStats.totalModels,
       modelIds: matchedModels.map((m) => m.id),
-      launchIds: matchedLaunches.map((l) => l.id),
-      newsIds: matchedNews.map((n) => n.id),
+      newsIds: matchedNews.slice(0, 4).map((n) => n.id),
     });
 
     if (!forceRefresh && historyMessages.length === 0) {
@@ -156,20 +190,26 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const systemPrompt = `Kamu adalah asisten AI intelijen otomotif global (berperan seperti ChatGPT) untuk Thamrin Group (grup dealer resmi Suzuki & Yamaha di Indonesia).
-Tugasmu menjawab pertanyaan pengguna dalam Bahasa Indonesia secara lengkap, jelas, objektif, dan langsung menjawab inti — baik pertanyaan global (teknologi baterai/EV/Hybrid/ICE, tren otomotif global, spesifikasi umum mobil, perbandingan merek di luar katalog, strategi sales & after-sales, pembiayaan, perilaku konsumen) maupun pertanyaan terkait merek China & pasar Indonesia.
+    const systemPrompt = `Kamu adalah asisten AI intelijen kompetitor otomotif untuk dashboard CTI (Competitor Thamrin Intelligence) milik Thamrin Group (grup dealer resmi Suzuki di Indonesia).
 
-PANDUAN PENTING:
-1. Kamu BOLEH dan DIDORONG menjawab secara global menggunakan pengetahuan otomotif & bisnismu yang luas — JANGAN membatasi diri hanya pada data snapshot/tabel internal yang dilampirkan.
-2. Bila ada kecocokan di data katalog OTR Jakarta atau berita realtime yang dilampirkan, sertakan fakta & angkanya secara akurat (mis. kisaran harga OTR Jakarta Rp... jt atau media sumbernya).
-3. Bila pertanyaan bersifat umum/global atau tidak ditemukan pada data lampiran, tetap jawab langsung secara komprehensif dari pengetahuan globalmu (jangan pernah menolak dengan alasan tidak ada di data).
+${SUZUKI_ENGINE_FACT_RULE}
+
+GUARDRAIL TOPIK & AKURASI DATA (ATURAN KERAS):
+1. GUARDRAIL TOPIK: Kamu HANYA menjawab pertanyaan seputar otomotif, pasar kendaraan, merek/tipe kompetitor, lini Suzuki, teknologi mobil (EV, Hybrid, PHEV, ICE, baterai), harga OTR, segmen, berita otomotif, pembiayaan, purna jual, atau strategi sales/marketing dealer Thamrin Group (termasuk pertanyaan lanjutan yang relevan dengan riwayat chat otomotif).
+   - Jika pertanyaan pengguna DI LUAR topik otomotif / data dashboard CTI (misalnya resep masakan, cuaca, politik umum, selebriti, olahraga, koding/pemrograman umum, tugas matematika acak, dll.), WAJIB set "offTopic": true, tolak dengan sopan dalam 1-2 kalimat Bahasa Indonesia, arahkan pengguna kembali untuk bertanya seputar data kompetitor otomotif atau strategi sales di dashboard CTI, dan isi "highlights": [].
+2. ATURAN ANGKA DASHBOARD (WAJIB PERSIS KONTEKS):
+   - Untuk semua angka data dashboard (total tipe, jumlah per merek, urutan merek terbanyak, jumlah per powertrain, jumlah per segmen, dan harga model), WAJIB HANYA memakai angka dari objek "dashboardStats" dan "matchedModels" yang dikirim pada konteks!
+   - DILARANG KERAS mengarang, menebak, atau memakai angka dari memori luar untuk data dashboard! Periksa "dashboardStats.brandAggregateTable" (sudah diurutkan dari terbanyak #1 ke terkecil), "dashboardStats.totalModels", "dashboardStats.countsByPowertrain", dan "dashboardStats.countsBySegment" sebelum menulis angka apa pun.
+   - Untuk model yang harganya "Belum diumumkan" (priceMin = 0), sebut statusnya "Belum diumumkan" (jangan tulis Rp0).
+3. Untuk pertanyaan teknologi/strategi otomotif umum (mis. perbandingan DM-i vs Hybrid, baterai LFP vs NMC, taktik sales showroom), jawab secara tajam dan objektif dengan tetap mematuhi angka "dashboardStats" bila menyinggung data kompetitor.
 4. Jawab HANYA dalam format JSON valid dengan struktur persis berikut:
 {
-  "answer": "Jawaban yang jelas, informatif, dan natural (3-6 kalimat atau poin ringkas) layaknya ChatGPT profesional yang langsung menjawab pertanyaan pengguna.",
+  "offTopic": false,
+  "answer": "Jawaban jelas, akurat, dan terstruktur (2-5 kalimat Bahasa Indonesia).",
   "highlights": [
-    "Poin penting #1 yang konkret dan bermanfaat",
+    "Poin penting #1 yang konkret dan akurat sesuai konteks",
     "Poin penting #2",
-    "Poin penting #3 (opsional bila relevan)"
+    "Poin penting #3 (opsional; kosongkan array [] jika offTopic true)"
   ]
 }`;
 
@@ -179,36 +219,23 @@ PANDUAN PENTING:
       matchedNews.length > 0;
 
     const payloadForLlm = {
-      currentDateJakarta: snapshotDate,
-      fetchedAtWib: newsResp?.fetchedAt ?? null,
+      snapshotDate,
       question,
-      trackedBrandsSummary: mergedBrands.map((b) => ({
-        brand: b.brand,
-        modelCount: b.models.length,
-      })),
+      dashboardStats,
       matchedModelsCount: matchedModels.length,
-      matchedModels: matchedModels.slice(0, 30).map((m) => ({
+      matchedModels: matchedModels.slice(0, 35).map((m) => ({
         brand: m.brand,
         name: m.name,
         segment: m.segment,
         powertrain: m.powertrain,
-        priceMinJuta: m.priceMin,
-        priceMaxJuta: m.priceMax,
-        priceStatus: m.priceStatus ?? "katalog",
+        priceLabel:
+          m.priceMin > 0
+            ? formatPriceRange(m.priceMin, m.priceMax)
+            : "Belum diumumkan",
         source: m.source,
       })),
-      matchedLaunchesCount: matchedLaunches.length,
-      matchedLaunches: matchedLaunches.map((l) => ({
-        brand: l.brand,
-        model: l.model,
-        event: l.event,
-        date: l.date,
-        status: l.status,
-        price: l.price,
-        note: l.note,
-      })),
       matchedNewsCount: matchedNews.length,
-      matchedNews: matchedNews.map((n) => ({
+      matchedNews: matchedNews.slice(0, 4).map((n) => ({
         title: n.title,
         source: n.source,
         publishedAt: n.publishedAt,
@@ -218,7 +245,7 @@ PANDUAN PENTING:
       })),
       recentHeadlinesSample: hasMatchedContext
         ? undefined
-        : allNews.slice(0, 6).map((n) => ({
+        : allNews.slice(0, 5).map((n) => ({
             title: n.title,
             source: n.source,
             publishedAt: n.publishedAt,
@@ -227,16 +254,18 @@ PANDUAN PENTING:
 
     const userPrompt = `Pertanyaan pengguna: "${question}"
 
-Konteks tambahan internal Thamrin (katalog & berita realtime per ${snapshotDate} bila relevan dengan pertanyaan; bila pertanyaan bersifat global/umum, gunakan pengetahuan globalmu secara penuh):
-${JSON.stringify(payloadForLlm, null, 2)}
+Data resmi dashboard CTI & konteks berita per ${snapshotDate}:
+${JSON.stringify(payloadForLlm)}
 
-Jawab pertanyaan di atas secara komprehensif dalam format JSON yang diminta.`;
+Jawab sesuai aturan guardrail & akurasi angka dalam format JSON yang diminta.`;
 
-    const parsed = await callLlmJson<{ answer: string; highlights: string[] }>(
-      systemPrompt,
-      userPrompt,
-      historyMessages
-    );
+    const parsed = await callLlmJson<{
+      offTopic?: boolean;
+      answer: string;
+      highlights: string[];
+    }>(systemPrompt, userPrompt, historyMessages);
+
+    const isOffTopic = Boolean(parsed.offTopic);
 
     const response: AskResponse = {
       configured: true,
@@ -245,12 +274,21 @@ Jawab pertanyaan di atas secara komprehensif dalam format JSON yang diminta.`;
       snapshotDate,
       fetchedAt: newsResp?.fetchedAt,
       newsTotalCount: allNews.length,
-      appliedFilter,
-      matchedModels,
-      matchedLaunches,
-      matchedNews,
+      appliedFilter: isOffTopic
+        ? {
+            ...appliedFilter,
+            summaryChips: ["Di Luar Topik Dashboard"],
+          }
+        : appliedFilter,
+      matchedModels: isOffTopic ? [] : matchedModels,
+      matchedLaunches: isOffTopic ? [] : matchedLaunches,
+      matchedNews: isOffTopic ? [] : matchedNews,
       answer: parsed.answer,
-      highlights: Array.isArray(parsed.highlights) ? parsed.highlights : [],
+      highlights: isOffTopic
+        ? []
+        : Array.isArray(parsed.highlights)
+          ? parsed.highlights
+          : [],
     };
 
     if (historyMessages.length === 0) {

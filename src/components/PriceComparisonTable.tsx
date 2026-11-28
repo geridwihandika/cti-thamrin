@@ -96,7 +96,7 @@ function formatSyncWib(isoDate: string): string {
 
 function formatGroupPriceSummary(items: FlatModel[]): string {
   const priced = items.filter((i) => i.priceMin > 0);
-  if (priced.length === 0) return "Menunggu rilis harga";
+  if (priced.length === 0) return "Belum diumumkan";
   const minPrice = Math.min(...priced.map((i) => i.priceMin));
   const maxPrice = Math.max(...priced.map((i) => i.priceMax));
   return formatPriceRange(minPrice, maxPrice);
@@ -183,13 +183,17 @@ export function PriceComparisonTable({
       if (selectedBrand !== "all" && m.brand !== selectedBrand) return false;
       if (selectedPowertrain !== "all" && m.powertrain !== selectedPowertrain)
         return false;
-      if (
-        selectedPriceBand !== "all" &&
-        (m.priceMin <= 0 || m.priceBand !== selectedPriceBand)
-      )
+      if (selectedPriceBand !== "all" && m.priceBand !== selectedPriceBand)
         return false;
-      if (selectedSegment !== "all" && m.segment !== selectedSegment)
-        return false;
+      if (selectedSegment !== "all") {
+        if (selectedSegment === "Lainnya") {
+          if (["SUV", "MPV", "Hatchback", "City Car"].includes(m.segment)) {
+            return false;
+          }
+        } else if (m.segment !== selectedSegment) {
+          return false;
+        }
+      }
       if (q) {
         const hay =
           `${m.brand} ${m.name} ${m.segment} ${m.powertrain} ${m.source ?? ""}`.toLowerCase();
@@ -317,7 +321,7 @@ export function PriceComparisonTable({
     if (m.priceMin <= 0 || m.priceStatus === "unannounced") {
       return (
         <span className="inline-flex items-center rounded-md bg-[#F3F4F6] px-2 py-0.5 text-[11.5px] font-medium text-[#6B7280]">
-          Belum rilis harga
+          Belum diumumkan
         </span>
       );
     }
