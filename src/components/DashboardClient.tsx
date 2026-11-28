@@ -663,8 +663,8 @@ export function DashboardClient({ brands }: DashboardClientProps) {
                   />
 
                   <BrandFilterPopover
-                    brands={activeBrandsSource}
-                    totalBrandsCount={globalKpis.totalBrands}
+                    brands={activeBrandsSource.filter((b) => b.models.length > 0)}
+                    totalBrandsCount={globalKpis.pricedBrandCount}
                     selectedBrand={globalBrand}
                     onSelectBrand={setGlobalBrand}
                   />

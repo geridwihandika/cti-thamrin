@@ -36,7 +36,7 @@ export async function callLlmJson<T>(
   const { apiKey, baseUrl, model } = getLlmConfig();
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(52_000),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
