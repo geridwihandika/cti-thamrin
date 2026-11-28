@@ -1,0 +1,767 @@
+[
+  {
+    "brand": "BYD",
+    "country": "China",
+    "models": [
+      {
+        "name": "Atto 1",
+        "segment": "City Car",
+        "powertrain": "EV",
+        "priceMin": 199,
+        "priceMax": 245,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "M6 DM",
+        "segment": "MPV",
+        "powertrain": "PHEV",
+        "priceMin": 298,
+        "priceMax": 390,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Dolphin",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 369,
+        "priceMax": 429,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "M6",
+        "segment": "MPV",
+        "powertrain": "EV",
+        "priceMin": 395,
+        "priceMax": 445,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Atto 3",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 415,
+        "priceMax": 415,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Seal",
+        "segment": "Sedan",
+        "powertrain": "EV",
+        "priceMin": 639,
+        "priceMax": 869,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Sealion 7",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 629,
+        "priceMax": 879,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      }
+    ],
+    "launches": [
+      {
+        "model": "BYD Titan 7 DM",
+        "event": "GAW 2026",
+        "date": "2026-11-20",
+        "note": "SUV hybrid, rumor kuat masuk Indonesia",
+        "price": null,
+        "status": "Rumor"
+      }
+    ]
+  },
+  {
+    "brand": "Wuling",
+    "country": "China",
+    "models": [
+      {
+        "name": "Aira EV",
+        "segment": "City Car",
+        "powertrain": "EV",
+        "priceMin": 155,
+        "priceMax": 175,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Formo",
+        "segment": "Niaga",
+        "powertrain": "ICE",
+        "priceMin": 155,
+        "priceMax": 172,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Confero",
+        "segment": "MPV",
+        "powertrain": "ICE",
+        "priceMin": 188,
+        "priceMax": 204,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Confero S",
+        "segment": "MPV",
+        "powertrain": "ICE",
+        "priceMin": 210,
+        "priceMax": 235,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Air ev",
+        "segment": "City Car",
+        "powertrain": "EV",
+        "priceMin": 214,
+        "priceMax": 307,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Alvez",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 217,
+        "priceMax": 303,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Cortez S",
+        "segment": "MPV",
+        "powertrain": "ICE",
+        "priceMin": 266,
+        "priceMax": 288,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "BinguoEV",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 289,
+        "priceMax": 363,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Cloud EV",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 299,
+        "priceMax": 443,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Cortez",
+        "segment": "MPV",
+        "powertrain": "ICE",
+        "priceMin": 307,
+        "priceMax": 345,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Darion EV",
+        "segment": "MPV",
+        "powertrain": "EV",
+        "priceMin": 395,
+        "priceMax": 465,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Darion PHEV",
+        "segment": "MPV",
+        "powertrain": "PHEV",
+        "priceMin": 449,
+        "priceMax": 499,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Eksion EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 389,
+        "priceMax": 469,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Eksion PHEV",
+        "segment": "SUV",
+        "powertrain": "PHEV",
+        "priceMin": 449,
+        "priceMax": 509,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Almaz RS",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 388,
+        "priceMax": 447,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "New Almaz RS",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 405,
+        "priceMax": 445,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Almaz Hybrid",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "priceMin": 479,
+        "priceMax": 479,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      }
+    ],
+    "launches": [
+      {
+        "model": "Wuling Aira EV",
+        "event": "GIIAS 2026",
+        "date": "2026-07-24",
+        "note": "EV termurah di pasar Indonesia mulai Rp155 juta",
+        "price": "Rp155–175 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "Chery",
+    "country": "China",
+    "models": [
+      {
+        "name": "Q",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 239.9,
+        "priceMax": 259.9,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Tiggo Cross",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 264.5,
+        "priceMax": 294.5,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Tiggo Cross Sport",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 304.9,
+        "priceMax": 304.9,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Tiggo Cross CSH",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "priceMin": 329.8,
+        "priceMax": 329.8,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "C5",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 324.9,
+        "priceMax": 354.9,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "C5 CSH",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "priceMin": 399.9,
+        "priceMax": 409.9,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Tiggo 8",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 362.5,
+        "priceMax": 402.5,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "E5",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 379.9,
+        "priceMax": 419.9,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Tiggo 7 Pro",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 369.5,
+        "priceMax": 437,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Tiggo 8 CSH",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "priceMin": 449.9,
+        "priceMax": 569.9,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Omoda 5 GT",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 458.8,
+        "priceMax": 499,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "J6",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 555.5,
+        "priceMax": 645.5,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "J6T",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 549.9,
+        "priceMax": 650.5,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Tiggo 8 Pro Max",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "priceMin": 578.5,
+        "priceMax": 638.5,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "Tiggo 9 CSH",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "priceMin": 739.9,
+        "priceMax": 749.9,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      }
+    ],
+    "launches": [
+      {
+        "model": "Chery J6T CSH",
+        "event": "GAW 2026",
+        "date": "2026-11-20",
+        "note": "REEV, klaim jarak tempuh ±1.000 km di ICE BSD",
+        "price": null,
+        "status": "Resmi"
+      },
+      {
+        "model": "Chery Q",
+        "event": "GIIAS 2026",
+        "date": "2026-07-24",
+        "note": "Hatchback listrik kompak untuk segmen entry EV",
+        "price": "Rp239,9–259,9 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "MG",
+    "country": "China",
+    "models": [
+      {
+        "name": "S5 EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 333.9,
+        "priceMax": 455.9,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "MG 4 EV",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 405,
+        "priceMax": 419,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "ZS EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 417.5,
+        "priceMax": 417.5,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "S6 EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 495,
+        "priceMax": 585,
+        "updatedAt": "2026-11-26",
+        "source": "Fortune IDN / GAW 2026"
+      },
+      {
+        "name": "Cyberster",
+        "segment": "Roadster",
+        "powertrain": "EV",
+        "priceMin": 1704,
+        "priceMax": 1704,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      }
+    ],
+    "launches": [
+      {
+        "model": "MG S6 EV",
+        "event": "GAW 2026",
+        "date": "2026-11-21",
+        "note": "Harga resmi diumumkan Rp495–585 juta di GAW 2026",
+        "price": "Rp495–585 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "Aion (GAC)",
+    "country": "China",
+    "models": [
+      {
+        "name": "UT",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 325,
+        "priceMax": 395,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "Y Plus",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 419,
+        "priceMax": 479,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "V",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 499,
+        "priceMax": 560,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "i60",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 532,
+        "priceMax": 532,
+        "updatedAt": "2026-11-26",
+        "source": "Fortune IDN / GAW 2026"
+      }
+    ],
+    "launches": [
+      {
+        "model": "AION i60",
+        "event": "GAW 2026",
+        "date": "2026-11-21",
+        "note": "Debut Asia Tenggara, klaim jarak tempuh 602 km",
+        "price": "Rp532 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "GWM",
+    "country": "China",
+    "models": [
+      {
+        "name": "Ora 03",
+        "segment": "Hatchback",
+        "powertrain": "EV",
+        "priceMin": 379,
+        "priceMax": 379,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      }
+    ],
+    "launches": []
+  },
+  {
+    "brand": "Jaecoo",
+    "country": "China",
+    "models": [
+      {
+        "name": "J5 EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 329.9,
+        "priceMax": 329.9,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      }
+    ],
+    "launches": []
+  },
+  {
+    "brand": "Neta",
+    "country": "China",
+    "models": [
+      {
+        "name": "V-II",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 299,
+        "priceMax": 299,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "V",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 317,
+        "priceMax": 317,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      },
+      {
+        "name": "X",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 428,
+        "priceMax": 428,
+        "updatedAt": "2026-11-26",
+        "source": "Moladin / Oto.com"
+      }
+    ],
+    "launches": []
+  },
+  {
+    "brand": "BAIC",
+    "country": "China",
+    "models": [
+      {
+        "name": "T1",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 393,
+        "priceMax": 393,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      }
+    ],
+    "launches": [
+      {
+        "model": "BAIC T1",
+        "event": "GIIAS 2026",
+        "date": "2026-07-25",
+        "note": "SUV EV kompak dari BAIC di kelas Rp390 jutaan",
+        "price": "Rp393 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "Changan",
+    "country": "China",
+    "models": [
+      {
+        "name": "Nevo Q05",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 309,
+        "priceMax": 309,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      }
+    ],
+    "launches": [
+      {
+        "model": "Changan Nevo Q05",
+        "event": "GIIAS 2026",
+        "date": "2026-07-25",
+        "note": "SUV EV entry-level mulai Rp309 juta",
+        "price": "Rp309 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "Leapmotor",
+    "country": "China",
+    "models": [
+      {
+        "name": "B10",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 499,
+        "priceMax": 499,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      },
+      {
+        "name": "C10",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 618,
+        "priceMax": 618,
+        "updatedAt": "2026-11-26",
+        "source": "Otomotifnet / GridOto"
+      }
+    ],
+    "launches": [
+      {
+        "model": "Leapmotor B10",
+        "event": "GIIAS 2026",
+        "date": "2026-07-26",
+        "note": "SUV EV segmen menengah dari Leapmotor",
+        "price": "Rp499 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "Lepas",
+    "country": "China",
+    "models": [
+      {
+        "name": "E6 EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "priceMin": 419.9,
+        "priceMax": 479.9,
+        "updatedAt": "2026-11-26",
+        "source": "Fortune IDN / GAW 2026"
+      }
+    ],
+    "launches": [
+      {
+        "model": "Lepas E6 EV",
+        "event": "GAW 2026",
+        "date": "2026-11-20",
+        "note": "SUV listrik baru di rentang Rp419,9–479,9 juta",
+        "price": "Rp419,9–479,9 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "BAW",
+    "country": "China",
+    "models": [
+      {
+        "name": "M8",
+        "segment": "MPV",
+        "powertrain": "EV",
+        "priceMin": 699,
+        "priceMax": 749,
+        "updatedAt": "2026-11-26",
+        "source": "Fortune IDN / GAW 2026"
+      }
+    ],
+    "launches": [
+      {
+        "model": "BAW M8",
+        "event": "GAW 2026",
+        "date": "2026-11-22",
+        "note": "MPV listrik 7-seater Rp699–749 juta",
+        "price": "Rp699–749 jt",
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "Zeekr",
+    "country": "China",
+    "models": [],
+    "launches": [
+      {
+        "model": "Zeekr 009",
+        "event": "GAW 2026",
+        "date": "2026-11-22",
+        "note": "MPV listrik mewah flagship diperkenalkan di ICE BSD",
+        "price": null,
+        "status": "Resmi"
+      }
+    ]
+  },
+  {
+    "brand": "Geely",
+    "country": "China",
+    "models": [],
+    "launches": [
+      {
+        "model": "Geely 7-Seater",
+        "event": "GAW 2026",
+        "date": "2026-11-23",
+        "note": "Rumor SUV/MPV 7-seater baru untuk pasar Indonesia",
+        "price": null,
+        "status": "Rumor"
+      }
+    ]
+  },
+  {
+    "brand": "DFSK",
+    "country": "China",
+    "models": [],
+    "launches": [
+      {
+        "model": "DFSK E5 Plus",
+        "event": "GAW 2026",
+        "date": "2026-11-23",
+        "note": "Rumor varian baru untuk segmen SUV keluarga",
+        "price": null,
+        "status": "Rumor"
+      }
+    ]
+  }
+]
