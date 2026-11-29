@@ -21,10 +21,7 @@ import {
   PRICE_BANDS,
   SEGMENT_COLORS,
 } from "@/lib/analytics";
-import {
-  buildSalesBattlecardTemplate,
-  buildWeeklyDigestSummary,
-} from "@/lib/digest";
+import { buildSalesBattlecardTemplate } from "@/lib/digest";
 import {
   buildMergedDashboardData,
   isIsoWithinDateRange,
@@ -40,7 +37,6 @@ import type {
   LiveNewsResponse,
   Powertrain,
   ThamrinBrandLineup,
-  WeeklyDigestResponse,
 } from "@/lib/types";
 import { AiInsightSection } from "./AiInsightSection";
 import { AskDataSection } from "./AskDataSection";
@@ -56,7 +52,6 @@ import { LiveNewsSection } from "./LiveNewsSection";
 import { SalesBattlecardModal } from "./SalesBattlecardModal";
 import { type NavTab, SidebarNav } from "./SidebarNav";
 import { ThamrinRadarSection } from "./ThamrinRadarSection";
-import { WeeklyDigestModal } from "./WeeklyDigestModal";
 
 interface DashboardClientProps {
   brands: CompetitorBrand[];
@@ -114,14 +109,6 @@ export function DashboardClient({
     Record<string, BattlecardResponse>
   >({});
   const [battlecardLoading, setBattlecardLoading] = useState(false);
-
-  // Weekly Executive Digest Modal state
-  const [showDigestModal, setShowDigestModal] = useState(false);
-  const [digestAiOverride, setDigestAiOverride] = useState<{
-    key: string;
-    data: WeeklyDigestResponse;
-  } | null>(null);
-  const [digestLoading, setDigestLoading] = useState(false);
 
   // Live news counter for sidebar badge & real-time Dashboard model table
   const [liveNewsCount, setLiveNewsCount] = useState<number | null>(null);
@@ -587,78 +574,6 @@ export function DashboardClient({
     }
   };
 
-  const digestModels = useMemo(
-    () =>
-      globalBrand === "all"
-        ? realtimeModels
-        : realtimeModels.filter((m) => m.brand === globalBrand),
-    [realtimeModels, globalBrand]
-  );
-
-  const digestScopeKey = useMemo(
-    () =>
-      `${globalBrand}|${dateFrom}|${dateTo}|Nasional|${digestModels.length}|${dateFilteredNewsItems.length}|${digestModels.filter((m) => m.priceStatus === "realtime").length}`,
-    [
-      globalBrand,
-      dateFrom,
-      dateTo,
-      digestModels,
-      dateFilteredNewsItems.length,
-    ]
-  );
-
-  const activeDigestResponse: WeeklyDigestResponse = useMemo(() => {
-    if (digestAiOverride && digestAiOverride.key === digestScopeKey) {
-      return digestAiOverride.data;
-    }
-    const base = buildWeeklyDigestSummary({
-      models: digestModels,
-      newsItems: dateFilteredNewsItems,
-      regionLabel: "Nasional",
-      otrOffsetJuta: 0,
-      dateFrom,
-      dateTo,
-    });
-    return {
-      configured: false,
-      sourceMode: "template",
-      digest: base,
-    };
-  }, [
-    digestAiOverride,
-    digestScopeKey,
-    digestModels,
-    dateFilteredNewsItems,
-    dateFrom,
-    dateTo,
-  ]);
-
-  const handleEnhanceDigestAi = async () => {
-    setDigestLoading(true);
-    try {
-      const res = await fetch("/api/digest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          models: digestModels,
-          newsItems: dateFilteredNewsItems,
-          regionLabel: "Nasional",
-          otrOffsetJuta: 0,
-          dateFrom,
-          dateTo,
-          enhanceWithAi: true,
-        }),
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as WeeklyDigestResponse;
-      setDigestAiOverride({ key: digestScopeKey, data });
-    } catch {
-      // Keep template digest active
-    } finally {
-      setDigestLoading(false);
-    }
-  };
-
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F6F8FB] lg:flex-row">
       <SidebarNav
@@ -769,7 +684,6 @@ export function DashboardClient({
               onResetFilters={resetFilters}
               onOpenModelDetail={(model) => void handleOpenBattlecard(model)}
               onAnalyzeBrand={handleAnalyzeBrandModal}
-              onOpenSummary={() => setShowDigestModal(true)}
               newsSyncMeta={{
                 loading: realtimeNewsLoading,
                 refreshing: realtimeNewsRefreshing,
@@ -979,15 +893,6 @@ export function DashboardClient({
             ? () => void handleOpenBattlecard(battlecardModel, true)
             : undefined
         }
-      />
-
-      {/* Weekly Executive Digest Modal */}
-      <WeeklyDigestModal
-        open={showDigestModal}
-        data={activeDigestResponse}
-        loading={digestLoading}
-        onClose={() => setShowDigestModal(false)}
-        onEnhanceAi={() => void handleEnhanceDigestAi()}
       />
     </div>
   );

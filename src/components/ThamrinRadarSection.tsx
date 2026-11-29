@@ -3,25 +3,21 @@
 import {
   ArrowUpRight,
   Building2,
-  Check,
   CheckCircle2,
-  Copy,
   Crosshair,
-  FileText,
   RefreshCw,
   Search,
   ShieldAlert,
   Sparkles,
   X,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   formatNumberID,
   formatPriceRange,
   POWERTRAIN_META,
   PRICE_BANDS,
 } from "@/lib/analytics";
-import { copyTextToClipboard } from "@/lib/digest";
 import type {
   FlatModel,
   ThamrinBrandLineup,
@@ -47,7 +43,6 @@ interface ThamrinRadarSectionProps {
   onResetFilters: () => void;
   onOpenModelDetail: (model: FlatModel) => void;
   onAnalyzeBrand: (brand: string) => void;
-  onOpenSummary?: () => void;
   newsSyncMeta?: NewsSyncMeta;
 }
 
@@ -156,7 +151,6 @@ export function ThamrinRadarSection({
   onResetFilters,
   onOpenModelDetail,
   onAnalyzeBrand,
-  onOpenSummary,
   newsSyncMeta,
 }: ThamrinRadarSectionProps) {
   const [activeBrandIdx, setActiveBrandIdx] = useState(0);
@@ -166,8 +160,6 @@ export function ThamrinRadarSection({
   const [search, setSearch] = useState("");
   const [showAllSegments, setShowAllSegments] = useState(false);
   const [showAllRivals, setShowAllRivals] = useState(false);
-  const [copiedWa, setCopiedWa] = useState(false);
-  const sectionRef = useRef<HTMLElement | null>(null);
 
   const activeBrand = thamrinBrands[activeBrandIdx] ?? thamrinBrands[0];
   const selectedUnitId =
@@ -281,45 +273,12 @@ export function ThamrinRadarSection({
   const handleSelectBrand = (idx: number) => {
     setActiveBrandIdx(idx);
     setShowAllRivals(false);
-    setCopiedWa(false);
   };
 
   const handleSelectUnit = (unitId: string) => {
     if (!activeBrand) return;
     setSelectedModelByBrand((prev) => ({ ...prev, [activeBrand.brand]: unitId }));
     setShowAllRivals(false);
-    setCopiedWa(false);
-  };
-
-  const handleCopyBriefingWa = async () => {
-    if (!activeBrand || !selectedUnit) return;
-    const topFive = matchedRivals.slice(0, 5);
-    const lines = [
-      `*RADAR HEAD-TO-HEAD THAMRIN — ${activeBrand.brand.toUpperCase()} ${selectedUnit.name.toUpperCase()}*`,
-      `Dealer: ${activeBrand.entity} (${activeBrand.area})`,
-      `Acuan OTR: *${formatPriceRange(selectedUnit.priceMin, selectedUnit.priceMax)}* · ${selectedUnit.engineNote}`,
-      ``,
-      `*Kompetitor Terdekat (${matchedRivals.length} lawan terpantau):*`,
-      ...(topFive.length > 0
-        ? topFive.map((m, idx) => {
-            const gap = getGapMeta(m, selectedUnit);
-            const priceText =
-              m.priceMin > 0
-                ? formatPriceRange(m.priceMin, m.priceMax)
-                : "Belum diumumkan";
-            return `${idx + 1}. *${m.brand} ${m.name}* (${m.powertrain} · ${m.segment}) — ${priceText} (${gap.gapText})`;
-          })
-        : ["Tidak ada kompetitor pada filter aktif."]),
-      ``,
-      `*Poin Jualan Utama ${activeBrand.brand} ${selectedUnit.name}:*`,
-      ...selectedUnit.sellingPoints.map((pt, idx) => `${idx + 1}. ${pt}`),
-    ];
-
-    const ok = await copyTextToClipboard(lines.join("\n"), sectionRef.current);
-    if (ok) {
-      setCopiedWa(true);
-      window.setTimeout(() => setCopiedWa(false), 2000);
-    }
   };
 
   if (!activeBrand || !selectedUnit) return null;
@@ -327,7 +286,7 @@ export function ThamrinRadarSection({
   const unitPtMeta = POWERTRAIN_META[selectedUnit.powertrain];
 
   return (
-    <section ref={sectionRef} className="scroll-mt-4 space-y-4">
+    <section className="scroll-mt-4 space-y-4">
       {/* Section Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="space-y-0.5">
@@ -369,17 +328,6 @@ export function ThamrinRadarSection({
             Pilih merek &amp; unit internal Thamrin Group untuk membandingkan lawan terdekat, selisih harga langsung, dan argumen showroom.
           </p>
         </div>
-
-        {onOpenSummary && (
-          <button
-            type="button"
-            onClick={onOpenSummary}
-            className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#BFD9EF] bg-[#EBF4FB] px-3 text-[13px] font-medium text-[#003F73] transition-colors hover:bg-[#DCEBF8]"
-          >
-            <FileText className="h-3.5 w-3.5 shrink-0" />
-            Summary
-          </button>
-        )}
       </div>
 
       {/* Main Radar Card */}
@@ -496,7 +444,7 @@ export function ThamrinRadarSection({
               </ul>
             </div>
 
-            <div className="flex flex-col justify-between gap-3 lg:col-span-5">
+            <div className="flex flex-col justify-center lg:col-span-5">
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-lg border border-[#EAECF0] bg-white p-2.5 text-center">
                   <div className="text-[16px] font-bold text-[#111827]">
@@ -527,24 +475,6 @@ export function ThamrinRadarSection({
                   </div>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => void handleCopyBriefingWa()}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#003F73] px-3.5 text-[12.5px] font-medium text-white shadow-2xs transition-colors hover:bg-[#002F57]"
-              >
-                {copiedWa ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" />
-                    Briefing WA Tersalin!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    Salin Briefing WA ({selectedUnit.name})
-                  </>
-                )}
-              </button>
             </div>
           </div>
         </div>
