@@ -1,0 +1,321 @@
+[
+  {
+    "brand": "Suzuki",
+    "entity": "PT Nusa Sarana Citra Bakti",
+    "area": "Sumsel (Palembang, Lubuklinggau, Lahat, Prabumulih, Baturaja)",
+    "accentColor": "#003F73",
+    "models": [
+      {
+        "id": "suzuki-s-presso",
+        "name": "S-Presso",
+        "segment": "City Car",
+        "powertrain": "ICE",
+        "engineNote": "Bensin 1.0L K10C (irit & perawatan murah)",
+        "priceMin": 172,
+        "priceMax": 182,
+        "matchSegments": ["City Car", "Hatchback"],
+        "sellingPoints": [
+          "Ground clearance tinggi untuk jalan kota & pinggiran Sumsel",
+          "Perawatan berkala sangat terjangkau & jaringan bengkel resmi luas",
+          "Tanpa kecemasan charging luar kota dan harga jual kembali stabil"
+        ]
+      },
+      {
+        "id": "suzuki-new-carry",
+        "name": "New Carry",
+        "segment": "Niaga",
+        "powertrain": "ICE",
+        "engineNote": "Bensin 1.5L K15B-C (tangguh angkutan usaha)",
+        "priceMin": 170,
+        "priceMax": 179,
+        "matchSegments": ["Niaga"],
+        "sellingPoints": [
+          "Raja pikap niaga dengan daya angkut hingga 1 ton dan bak luas",
+          "Suku cadang melimpah di seluruh kabupaten/kota Sumatera Selatan",
+          "Nilai jual kembali (resale value) tertinggi di kelas niaga ringan"
+        ]
+      },
+      {
+        "id": "suzuki-fronx",
+        "name": "Fronx",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "engineNote": "Bensin Mild-Hybrid (SHVS)",
+        "priceMin": 259,
+        "priceMax": 321,
+        "matchSegments": ["SUV", "Hatchback"],
+        "sellingPoints": [
+          "Desain coupe-SUV modern dengan efisiensi mesin bensin mild-hybrid",
+          "Praktis diisi BBM di mana saja tanpa ketergantungan SPKLU",
+          "Dukungan after-sales resmi Thamrin Group & suku cadang terjamin"
+        ]
+      },
+      {
+        "id": "suzuki-baleno",
+        "name": "Baleno",
+        "segment": "Hatchback",
+        "powertrain": "ICE",
+        "engineNote": "Bensin 1.5L K15B (halus & bertenaga)",
+        "priceMin": 288,
+        "priceMax": 290,
+        "matchSegments": ["Hatchback", "City Car"],
+        "sellingPoints": [
+          "Kabin lega dengan fitur lengkap (head-up display & kamera 360) di bawah Rp300 jt",
+          "Biaya servis & pajak tahunan terukur dibanding hatchback EV",
+          "Siap dipakai perjalanan jauh luar kota tanpa perlu antre charger"
+        ]
+      },
+      {
+        "id": "suzuki-ertiga-hybrid",
+        "name": "All New Ertiga Hybrid",
+        "segment": "MPV",
+        "powertrain": "Hybrid",
+        "engineNote": "Bensin Mild-Hybrid (SHVS)",
+        "priceMin": 277,
+        "priceMax": 300,
+        "matchSegments": ["MPV"],
+        "sellingPoints": [
+          "MPV 7-penumpang nyaman dengan teknologi bensin mild-hybrid hemat BBM",
+          "Baterai lithium-ion SHVS bergaransi panjang & perawatan ringan",
+          "Jaringan servis resmi Suzuki Thamrin hadir hingga kota kabupaten"
+        ]
+      },
+      {
+        "id": "suzuki-xl7-hybrid",
+        "name": "New XL7 Hybrid",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "engineNote": "Bensin Mild-Hybrid (SHVS)",
+        "priceMin": 286,
+        "priceMax": 310,
+        "matchSegments": ["SUV", "MPV"],
+        "sellingPoints": [
+          "LSUV 7-seater bermesin bensin mild-hybrid — tangguh untuk keluarga & luar kota",
+          "Total Cost of Ownership (TCO) rendah dan sparepart cepat tersedia",
+          "Likuiditas jual kembali kuat dibanding SUV merek baru asal China"
+        ]
+      },
+      {
+        "id": "suzuki-grand-vitara",
+        "name": "Grand Vitara",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "engineNote": "Bensin Mild-Hybrid (SHVS)",
+        "priceMin": 362,
+        "priceMax": 395,
+        "matchSegments": ["SUV"],
+        "sellingPoints": [
+          "SUV 5-seater premium bermesin bensin mild-hybrid dengan panoramic sunroof",
+          "Bebas range anxiety saat perjalanan lintas provinsi di Sumatera",
+          "Jaminan layanan purna jual & ketersediaan suku cadang resmi Suzuki Thamrin"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Honda",
+    "entity": "Honda Thamrin",
+    "area": "Jambi & Wilayah Operasional Terkait",
+    "accentColor": "#C8102E",
+    "models": [
+      {
+        "id": "honda-brio",
+        "name": "Brio",
+        "segment": "City Car",
+        "powertrain": "ICE",
+        "engineNote": "Bensin 1.2L i-VTEC",
+        "priceMin": 170,
+        "priceMax": 258,
+        "matchSegments": ["City Car", "Hatchback"],
+        "sellingPoints": [
+          "Handling lincah & mesin 1.2L i-VTEC responsif favorit pembeli mobil pertama",
+          "Harga jual kembali sangat tinggi dan likuid di pasar mobil bekas",
+          "Jaringan bengkel resmi Honda luas dan biaya perawatan mudah diprediksi"
+        ]
+      },
+      {
+        "id": "honda-wr-v",
+        "name": "WR-V",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "engineNote": "Bensin 1.5L i-VTEC + Honda Sensing",
+        "priceMin": 280,
+        "priceMax": 331,
+        "matchSegments": ["SUV", "Hatchback"],
+        "sellingPoints": [
+          "Performa mesin 1.5L terbaik di kelas small SUV dengan fitur Honda Sensing",
+          "Ground clearance 220 mm ideal untuk kondisi jalan daerah",
+          "Praktis diisi bensin tanpa khawatir ketersediaan stasiun charging"
+        ]
+      },
+      {
+        "id": "honda-br-v",
+        "name": "BR-V N7X",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "engineNote": "Bensin 1.5L i-VTEC 7-Seater",
+        "priceMin": 297,
+        "priceMax": 370,
+        "matchSegments": ["SUV", "MPV"],
+        "sellingPoints": [
+          "LSUV 7-penumpang dengan standar keselamatan Honda Sensing lengkap",
+          "Kabin lega dan tenaga mesin stabil saat terisi penuh ke luar kota",
+          "Reputasi brand kuat dan layanan 3S resmi Honda Thamrin"
+        ]
+      },
+      {
+        "id": "honda-hr-v",
+        "name": "HR-V",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "engineNote": "Bensin 1.5L / e:HEV Hybrid",
+        "priceMin": 392,
+        "priceMax": 551,
+        "matchSegments": ["SUV"],
+        "sellingPoints": [
+          "Desain SUV kompak prestisius dengan daya tarik brand tinggi",
+          "Opsi e:HEV Hybrid efisien tanpa ribet instalasi home charging",
+          "Nilai jual kembali terjaga dibanding SUV listrik merek pendatang baru"
+        ]
+      },
+      {
+        "id": "honda-cr-v",
+        "name": "CR-V RS e:HEV",
+        "segment": "SUV",
+        "powertrain": "Hybrid",
+        "engineNote": "Hybrid e:HEV 2.0L",
+        "priceMin": 759,
+        "priceMax": 825,
+        "matchSegments": ["SUV"],
+        "sellingPoints": [
+          "SUV flagship hybrid bertenaga dan sangat irit untuk perjalanan jarak jauh",
+          "Kenyamanan kabin, kualitas rakitan, dan fitur Honda Connect lengkap",
+          "Prestise merek mapan di kelas SUV menengah-atas"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Omoda & Jaecoo",
+    "entity": "Omoda Jaecoo Thamrin",
+    "area": "Palembang & Sumsel",
+    "accentColor": "#0D9488",
+    "excludeCompetitorBrands": ["Jaecoo"],
+    "excludeCompetitorKeywords": ["omoda", "c5", "e5", "j6"],
+    "models": [
+      {
+        "id": "oj-omoda-c5",
+        "name": "Omoda C5",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "engineNote": "Bensin 1.5L Turbo",
+        "priceMin": 325,
+        "priceMax": 355,
+        "matchSegments": ["SUV"],
+        "sellingPoints": [
+          "Desain futuristik berfitur ADAS lengkap di kelas Rp320–355 jt",
+          "Didukung showroom & layanan resmi Omoda Jaecoo Thamrin Group",
+          "Performa 1.5L Turbo responsif untuk penggunaan harian maupun tol"
+        ]
+      },
+      {
+        "id": "oj-omoda-e5",
+        "name": "Omoda E5",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "engineNote": "Full Electric (BEV)",
+        "priceMin": 380,
+        "priceMax": 420,
+        "matchSegments": ["SUV", "Hatchback"],
+        "sellingPoints": [
+          "SUV listrik berjarak tempuh jauh dengan fitur keselamatan aktif lengkap",
+          "Harga kompetitif melawan BYD Atto 3, MG ZS EV, dan Aion Y Plus",
+          "Dukungan grup dealer lokal Thamrin memberi rasa aman purna jual"
+        ]
+      },
+      {
+        "id": "oj-jaecoo-j5-ev",
+        "name": "Jaecoo J5 EV",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "engineNote": "Full Electric Compact SUV",
+        "priceMin": 330,
+        "priceMax": 330,
+        "matchSegments": ["SUV"],
+        "sellingPoints": [
+          "SUV listrik bergaya tegas Eropa di titik harga agresif Rp330 jutaan",
+          "Siap bersaing langsung dengan MG S5 EV, Changan Nevo Q05, dan Neta V",
+          "Didukung jaringan & kredibilitas Thamrin Group di Sumatera Selatan"
+        ]
+      },
+      {
+        "id": "oj-jaecoo-j7-shsp",
+        "name": "Jaecoo J7 SHS-P",
+        "segment": "SUV",
+        "powertrain": "PHEV",
+        "engineNote": "Super Hybrid System (PHEV)",
+        "priceMin": 590,
+        "priceMax": 600,
+        "matchSegments": ["SUV"],
+        "sellingPoints": [
+          "Teknologi Super Hybrid (PHEV) menggabungkan efisiensi EV dan jarak tempuh panjang",
+          "Desain premium maskulin siap menantang SUV EV/PHEV kelas Rp500–750 jt",
+          "Layanan resmi Omoda Jaecoo Thamrin memudahkan perawatan di daerah"
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "Mercedes-Benz",
+    "entity": "PT Thamrin Citra Abadi",
+    "area": "Palembang & Sumsel",
+    "accentColor": "#334155",
+    "models": [
+      {
+        "id": "mb-gla",
+        "name": "GLA / A-Class",
+        "segment": "SUV",
+        "powertrain": "ICE",
+        "engineNote": "Bensin Turbo Luxury Compact",
+        "priceMin": 900,
+        "priceMax": 1150,
+        "matchSegments": ["SUV", "Sedan"],
+        "sellingPoints": [
+          "Prestise merek luxury Eropa & standar keselamatan kelas atas",
+          "Layanan resmi Mercedes-Benz Thamrin (PT Thamrin Citra Abadi) di Palembang",
+          "Kualitas material interior & citra status yang sulit ditandingi merek baru"
+        ]
+      },
+      {
+        "id": "mb-eqb",
+        "name": "EQA / EQB",
+        "segment": "SUV",
+        "powertrain": "EV",
+        "engineNote": "Luxury Full Electric SUV",
+        "priceMin": 1540,
+        "priceMax": 1695,
+        "matchSegments": ["SUV", "Sedan", "Roadster"],
+        "sellingPoints": [
+          "SUV listrik mewah dengan kenyamanan berkendara khas Mercedes-Benz",
+          "Dukungan teknisi tersertifikasi dan layanan purna jual resmi di Palembang",
+          "Alternatif luxury EV mapan dibanding pendatang baru segmen premium"
+        ]
+      },
+      {
+        "id": "mb-vclass",
+        "name": "V-Class",
+        "segment": "MPV",
+        "powertrain": "ICE",
+        "engineNote": "Luxury Executive MPV",
+        "priceMin": 1850,
+        "priceMax": 2100,
+        "matchSegments": ["MPV", "Sedan"],
+        "sellingPoints": [
+          "Standar kenyamanan MPV eksekutif premium untuk korporat & VIP",
+          "Jaringan purna jual resmi Mercedes-Benz Thamrin yang terpercaya",
+          "Prestise & fleksibilitas operasional jarak jauh dibanding MPV listrik baru"
+        ]
+      }
+    ]
+  }
+]

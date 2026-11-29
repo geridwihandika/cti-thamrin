@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import type { CompetitorBrand } from "./types";
+import type { CompetitorBrand, ThamrinBrandLineup } from "./types";
 
 export const SUZUKI_ENGINE_FACT_RULE = `ATURAN KERAS FAKTA MESIN SUZUKI INDONESIA:
 - Suzuki XL7 dan Suzuki Grand Vitara di Indonesia menggunakan mesin BENSIN MILD-HYBRID (SHVS), BUKAN diesel.
@@ -41,6 +41,12 @@ export function loadCompetitorsData(): CompetitorBrand[] {
   const filePath = path.join(process.cwd(), "data", "competitors.json");
   const raw = fs.readFileSync(filePath, "utf-8");
   return JSON.parse(raw) as CompetitorBrand[];
+}
+
+export function loadThamrinBrandsData(): ThamrinBrandLineup[] {
+  const filePath = path.join(process.cwd(), "data", "thamrin-brands.json");
+  const raw = fs.readFileSync(filePath, "utf-8");
+  return JSON.parse(raw) as ThamrinBrandLineup[];
 }
 
 export function hashPayload(data: unknown): string {

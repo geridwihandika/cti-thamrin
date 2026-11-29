@@ -39,6 +39,7 @@ import type {
   InsightResponse,
   LiveNewsResponse,
   Powertrain,
+  ThamrinBrandLineup,
   WeeklyDigestResponse,
 } from "@/lib/types";
 import { AiInsightSection } from "./AiInsightSection";
@@ -52,13 +53,14 @@ import {
 import { DonutStatusCard, type DonutSlice } from "./DonutStatusCard";
 import { HotSegmentsSection } from "./HotSegmentsSection";
 import { LiveNewsSection } from "./LiveNewsSection";
-import { PriceComparisonTable } from "./PriceComparisonTable";
 import { SalesBattlecardModal } from "./SalesBattlecardModal";
 import { type NavTab, SidebarNav } from "./SidebarNav";
+import { ThamrinRadarSection } from "./ThamrinRadarSection";
 import { WeeklyDigestModal } from "./WeeklyDigestModal";
 
 interface DashboardClientProps {
   brands: CompetitorBrand[];
+  thamrinBrands: ThamrinBrandLineup[];
 }
 
 function formatLiveDateTimeWib(isoDate: string): string {
@@ -81,7 +83,10 @@ function formatLiveDateTimeWib(isoDate: string): string {
   return `${datePart}, ${timePart} WIB`;
 }
 
-export function DashboardClient({ brands }: DashboardClientProps) {
+export function DashboardClient({
+  brands,
+  thamrinBrands,
+}: DashboardClientProps) {
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [globalBrand, setGlobalBrand] = useState<string>("all");
   const [selectedPowertrain, setSelectedPowertrain] = useState<string>("all");
@@ -753,19 +758,14 @@ export function DashboardClient({ brands }: DashboardClientProps) {
               />
             </div>
 
-            {/* Row 2: Main Searchable/Sortable/Groupable Price Comparison Table */}
-            <PriceComparisonTable
-              models={realtimeModels}
-              allBrands={realtimeBrandsList}
-              allSegments={realtimeSegments}
+            {/* Row 2: Radar Head-to-Head Multi-Lini Thamrin Group */}
+            <ThamrinRadarSection
+              thamrinBrands={thamrinBrands}
+              competitorModels={realtimeModels}
               selectedBrand={globalBrand}
-              onSelectBrand={setGlobalBrand}
               selectedPowertrain={selectedPowertrain}
-              onSelectPowertrain={setSelectedPowertrain}
               selectedPriceBand={selectedPriceBand}
-              onSelectPriceBand={setSelectedPriceBand}
               selectedSegment={selectedSegment}
-              onSelectSegment={setSelectedSegment}
               onResetFilters={resetFilters}
               onOpenModelDetail={(model) => void handleOpenBattlecard(model)}
               onAnalyzeBrand={handleAnalyzeBrandModal}

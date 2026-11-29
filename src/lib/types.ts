@@ -43,6 +43,28 @@ export interface CompetitorBrand {
   launches: LaunchItem[];
 }
 
+export interface ThamrinModelConfig {
+  id: string;
+  name: string;
+  segment: Segment;
+  powertrain: Powertrain;
+  engineNote: string;
+  priceMin: number;
+  priceMax: number;
+  matchSegments: Segment[];
+  sellingPoints: string[];
+}
+
+export interface ThamrinBrandLineup {
+  brand: string;
+  entity: string;
+  area: string;
+  accentColor: string;
+  excludeCompetitorBrands?: string[];
+  excludeCompetitorKeywords?: string[];
+  models: ThamrinModelConfig[];
+}
+
 export interface FlatModel extends CarModel {
   id: string;
   brand: string;

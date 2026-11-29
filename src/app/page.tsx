@@ -1,9 +1,10 @@
 import { DashboardClient } from "@/components/DashboardClient";
-import { loadCompetitorsData } from "@/lib/llm";
+import { loadCompetitorsData, loadThamrinBrandsData } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const brands = loadCompetitorsData();
-  return <DashboardClient brands={brands} />;
+  const thamrinBrands = loadThamrinBrandsData();
+  return <DashboardClient brands={brands} thamrinBrands={thamrinBrands} />;
 }
